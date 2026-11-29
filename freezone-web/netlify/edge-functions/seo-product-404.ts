@@ -14,7 +14,7 @@ import type { Context } from "@netlify/edge-functions";
  * the build when this drifts from the catalogue, so a product added there can
  * never be 404'd here.
  */
-const LAST_PRODUCT = 586;
+const LAST_PRODUCT = 634;
 
 export default async function handler(req: Request, context: Context): Promise<Response | void> {
   const url = new URL(req.url);

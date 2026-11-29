@@ -287,3 +287,22 @@ Owner asked to "solve the hosting problem". Found with the new read-only
   an unencrypted dump must never be uploaded as an artifact.
 - **Open, owner's call:** pay Fly and keep the backend, move API + database to
   another host, or retire the backend (the storefront does not use it).
+
+## A-25 · Monitors, smart displays and PC case screens added (2026-11-29, branch `claude/add-monitors`)
+Owner asked to add the items of the supplier's monitor collection
+(`globaliraq.iq/ar/collections/monitor`, 48 items) to the storefront, without its
+Black Friday badges or discounts, at 15% above the price.
+- **Price rule:** the supplier's price *before* its discount (the crossed-out
+  price where one is shown, otherwise the listed price) + 15%, rounded up to the
+  next 500 IQD. No discount, old price or sale badge is carried over.
+- **Products:** `FZ-587`…`FZ-634` in `Computers & Laptops`, in three new types —
+  `monitor` (34), `display` (9: interactive whiteboards, TVs, a projector) and
+  `pc-screen` (5). Fourteen brands were added to the brand list. The one item the
+  supplier lists as sold out (`FZ-610`) is flagged `out`.
+- **Names and specification lines** are written from the specifications in the
+  supplier's titles only (size, resolution, refresh rate, response time, panel);
+  where the supplier's title and address disagreed, the title was used.
+- **Pictures are placeholders** (a line drawing with the screen size), at the
+  owner's word that pictures come later. Replace each with
+  `node scripts/catalog-picture.mjs FZ-5xx photo.jpg`.
+- **Rollback:** revert the merge commit — data and pictures only.
