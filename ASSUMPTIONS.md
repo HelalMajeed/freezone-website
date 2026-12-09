@@ -287,3 +287,36 @@ Owner asked to "solve the hosting problem". Found with the new read-only
   an unencrypted dump must never be uploaded as an artifact.
 - **Open, owner's call:** pay Fly and keep the backend, move API + database to
   another host, or retire the backend (the storefront does not use it).
+
+## A-25 · Home page rebuilt as a scroll-led showcase (2026-12-10, branch `feat/showcase-home`)
+Owner linked a motion-design showcase site and asked for the FreeZone website to be
+"like this, but in the FreeZone visual identity".
+- **Read as:** the home page takes that kind of structure and motion — a full-screen
+  opening, large type that animates in, a short "who we are", numbered lists, a few
+  featured items, big crossing lines, a closing call — and the rest of the store
+  (list, product, cart, order, contact) keeps its pages and gains the same eased
+  scrolling. Identity is FreeZone's: white / black / red `#C90000`, the logo's Z,
+  Inter + Tajawal. Nothing of the reference's code, wording or pictures is used.
+- **The reference could not be viewed.** The workspace network and the browser
+  extension's site permissions both refuse that address, so the work is based on
+  the page's text and its author's own description (motion library + smooth
+  scrolling, focus on motion design). Layout details are therefore FreeZone's own;
+  a closer match needs screenshots from the owner.
+- **Content is real:** sections, brands, counts and the four "latest" products come
+  from the static catalogue; no invented figures, clients or awards. Where the
+  reference lists deliveries and recognitions, this page lists brands and states
+  that FreeZone is the Aswar dealer for Salah al-Din — **the owner's statement,
+  to be confirmed by him before merge**, as are the new headline and slogans.
+- **Motion:** framer-motion (already installed) and Lenis (new dependency, ~6 kB gzipped,
+  loaded only with a mouse or trackpad). "Reduce motion" turns all of it off.
+- **Kept:** the header/footer anchors `#categories`, `#brands`, `#offers`,
+  `#solutions`; SEO head tags, the prerendered shells and the sitemap (no new route).
+  `src/components/home-v2/` stays in the repo, not rendered.
+- **Fixed on the way:** the header was meant to stay on screen but did not —
+  `#root { overflow-x: hidden }` made it a scroller, which cancels
+  `position: sticky`. Now `overflow-x: clip` (`src/theme/mobile-layout.css`); this
+  also applies to `/admin`, where it only affects sideways clipping. Links to a
+  section of the home page from another page could stop short while the page was
+  still loading; they now land on the section.
+- **Rollback:** point `src/pages/HomePage.tsx` back at `home-v2/HomeV2`, or revert
+  the merge commit — no database or API change is involved.

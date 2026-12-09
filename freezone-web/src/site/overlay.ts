@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from "react";
+import { lockScroll, unlockScroll } from "./smooth";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -36,9 +37,11 @@ export function useOverlay(open: boolean, close: () => void, focus?: RefObject<H
     document.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    lockScroll();
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
+      unlockScroll();
       previous?.focus?.();
     };
   }, [open, close, focus]);

@@ -211,6 +211,7 @@ describe("storefront strings", () => {
     for (const [ns, a, e] of [
       ["Site", ar.Site, en.Site],
       ["HomeV2", ar.HomeV2, en.HomeV2],
+      ["Showcase", ar.Showcase, en.Showcase],
     ] as const) {
       const arabic: Record<string, string> = a;
       const english: Record<string, string> = e;

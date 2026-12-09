@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { whatsappLink } from "./contact";
 import { ArrowUpIcon, WhatsAppIcon } from "./icons";
+import { scrollToTarget } from "./smooth";
 import styles from "./site.module.css";
 
 /** Two round buttons in the corner: message the store on WhatsApp, and (when heading back up a long page) back to the top. */
@@ -36,10 +37,7 @@ export function FloatingActions() {
           type="button"
           className={`${styles.floater} ${styles.floaterLight}`}
           aria-label={t("backToTop")}
-          onClick={() => {
-            const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
-          }}
+          onClick={() => scrollToTarget(0)}
         >
           <ArrowUpIcon />
         </button>

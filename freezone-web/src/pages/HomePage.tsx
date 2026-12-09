@@ -1,10 +1,10 @@
 import { lazy, Suspense } from "react";
 import { useTranslations } from "@/i18n/hooks";
 import { Seo } from "@/components/seo/Seo";
-import homeStyles from "@/components/home-v2/HomeV2.module.css";
+import siteStyles from "@/site/site.module.css";
 
-/** The hero carries about 90 kB of scenes and motion — its own chunk, off the first paint path. */
-const HomeV2 = lazy(() => import("@/components/home-v2/HomeV2"));
+/** The home page carries its own motion code and styles — its own chunk, off the first paint path. */
+const Showcase = lazy(() => import("@/components/showcase/Showcase"));
 
 export default function HomePage() {
   const t = useTranslations("Site");
@@ -13,9 +13,10 @@ export default function HomePage() {
   return (
     <>
       <Seo title={title} description={t("seoHomeDesc")} />
-      <h1 className={homeStyles.srOnly}>{title}</h1>
-      <Suspense fallback={<div className={homeStyles.coverPlaceholder} aria-hidden="true" />}>
-        <HomeV2 />
+      <h1 className={siteStyles.srOnly}>{title}</h1>
+      {/* One screen of white while the chunk arrives, so the footer does not jump up and back. */}
+      <Suspense fallback={<div style={{ minHeight: "calc(100svh - 63px)" }} aria-hidden="true" />}>
+        <Showcase />
       </Suspense>
     </>
   );

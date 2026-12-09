@@ -9,9 +9,10 @@ start of EVERY session. Follow it in every task; subagents inherit these rules t
 > This file was rebuilt 2026-06-20 from a full read of the code + workflows.
 
 > **Storefront is static since 2026-11 (ASSUMPTIONS A-21).** Everything a visitor sees
-> outside `/admin` is `freezone-web/src/site/**` (+ `src/components/home-v2/**`): home,
-> product list, product page, cart, order form (sent to the store on WhatsApp — A-23),
-> favourites and contact. Its catalogue is the JSON in
+> outside `/admin` is `freezone-web/src/site/**` (+ `src/components/showcase/**`, the
+> home page since 2026-12 — A-25; `src/components/home-v2/**` is the previous home, kept
+> but not rendered): home, product list, product page, cart, order form (sent to the
+> store on WhatsApp — A-23), favourites and contact. Its catalogue is the JSON in
 > `freezone-web/src/site/data/` with pictures in `freezone-web/public/catalog/` — **not the
 > API/DB**. Admin-panel product/CMS edits do not reach the storefront; a price or product
 > changes by editing those files and deploying. Read `freezone-web/src/site/README.md`

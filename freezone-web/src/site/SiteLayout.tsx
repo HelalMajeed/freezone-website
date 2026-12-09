@@ -17,6 +17,8 @@ import { SearchPanel } from "./SearchPanel";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { SiteMenu } from "./SiteMenu";
+import { scrollToTarget } from "./smooth";
+import { SmoothScroll } from "./SmoothScroll";
 import { Toasts } from "./Toasts";
 import { useSiteUi } from "./ui";
 import styles from "./site.module.css";
@@ -92,9 +94,18 @@ export function SiteLayout() {
     let tries = 0;
     let timer = window.setTimeout(function seek() {
       const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ block: "start" });
-      else if (++tries < 30) timer = window.setTimeout(seek, 100);
-    }, 260);
+      if (!el) {
+        if (++tries < 30) timer = window.setTimeout(seek, 100);
+        return;
+      }
+      scrollToTarget(el);
+      /* Parts of the page above the section may still be arriving (the catalogue);
+         if the page changed length meanwhile, go to the section's new place once. */
+      const length = document.documentElement.scrollHeight;
+      timer = window.setTimeout(() => {
+        if (document.documentElement.scrollHeight !== length) scrollToTarget(el);
+      }, 1300);
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash, location.key]);
 
@@ -109,6 +120,7 @@ export function SiteLayout() {
   return (
     <div className={styles.site} style={{ "--fz-bottom-bar": `${bottomBar}px` } as React.CSSProperties}>
       <SiteJsonLd locale={locale} />
+      <SmoothScroll />
       {/* The page itself is a size container (.frame). The panels that sit over the
           page are kept outside it: a size container can become the box that
           `position: fixed` measures from, which would pin them to the page, not the screen. */}

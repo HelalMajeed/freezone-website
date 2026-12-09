@@ -1,5 +1,10 @@
 # Home page v2
 
+> **Not rendered since 2026-12 (ASSUMPTIONS A-25).** The home page is now
+> `src/components/showcase/`. This folder stays for a one-file rollback
+> (`src/pages/HomePage.tsx`); the pictures under `public/home-v2/` and the
+> `HomeV2.projects*` strings are still used by the new page.
+
 The storefront home page, ported from the "Home · Light" design canvas. Rendered by
 `src/pages/HomePage.tsx` as a lazy chunk inside the storefront shell (`src/site`).
 

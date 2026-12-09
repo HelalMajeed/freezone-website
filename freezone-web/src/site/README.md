@@ -1,9 +1,9 @@
 # The storefront (`src/site`)
 
 Everything a visitor sees outside `/admin`: header, footer, search, home page, product
-list, product page, cart, order form, favourites and contact. Home and products were
-ported from the design canvas ("Home · Light" and "Products"); the rest follows the same
-look (ASSUMPTIONS A-23).
+list, product page, cart, order form, favourites and contact. The product pages were
+ported from the design canvas ("Products"); the rest follows the same look (ASSUMPTIONS
+A-23). The home page is the scroll-led showcase of A-25.
 
 **It is static.** The catalogue is data shipped with the site, not read from the API, so
 the store renders the same whether or not the API is up — and a product, price or picture
@@ -12,11 +12,12 @@ changes by editing the files below and deploying, **not** from the admin panel.
 | Part | File |
 |---|---|
 | Shell — locale, `<html lang/dir>`, analytics page views, links to home sections, the layer for panels over the page | `SiteLayout.tsx`, `layer.tsx` |
+| Eased wheel scrolling (Lenis; mouse or trackpad only) and the one helper every programmatic scroll goes through | `SmoothScroll.tsx`, `smooth.ts` |
 | Header (stays on screen; sections and brands panels, language switch, search, favourites, cart) | `SiteHeader.tsx` |
 | Phone menu (slides in from the side) | `SiteMenu.tsx` |
 | Search panel — results while typing, from any page (`/` opens it) | `SearchPanel.tsx` |
 | Footer (address, WhatsApp, shop and help links, Instagram) | `SiteFooter.tsx` |
-| Home page | `src/pages/HomePage.tsx` → `src/components/home-v2/` |
+| Home page | `src/pages/HomePage.tsx` → `src/components/showcase/` (see its README) |
 | Product list — brand / section / type chips, search, sort, price range, available-only, paging, all kept in the URL | `ProductsListPage.tsx` |
 | Product page — picture (zoom + large view), price, quantity, favourite, share, ask on WhatsApp, specifications, similar and recently viewed products | `ProductPage.tsx` |
 | Product card (home rows, list, similar products, favourites) | `ProductCard.tsx` |
@@ -32,7 +33,7 @@ changes by editing the files below and deploying, **not** from the admin panel.
 
 Routes (`src/App.tsx`): `/:locale`, `/:locale/products`, `/:locale/product/:id`,
 `/:locale/checkout`, `/:locale/wishlist`, `/:locale/contact`, and a locale 404. Strings:
-`Site` (and `HomeV2`) in `src/messages/{ar,en}.json`.
+`Site` (and `Showcase`, `HomeV2`) in `src/messages/{ar,en}.json`.
 
 ### Ordering
 

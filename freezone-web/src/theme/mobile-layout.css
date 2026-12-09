@@ -8,6 +8,11 @@ body,
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
+  /* `hidden` turns the box into a scroller, and a scroller between the page and a
+     `position: sticky` header stops the header from staying on screen. `clip`
+     cuts the sideways overflow just the same without that side effect (browsers
+     that do not know it keep `hidden`). */
+  overflow-x: clip;
 }
 
 .container {
