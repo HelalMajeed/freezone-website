@@ -120,6 +120,8 @@ export function SiteHeader() {
         </button>
         <RouterLink to={`/${locale}`} className={styles.logoLink} aria-label={t("home")}>
           <img src="/site/logo.svg" alt="FreeZone" width={379} height={107} className={styles.logo} />
+          {/* Shown instead while the header lies clear over the home page's opening scene (site.module.css). */}
+          <img src="/site/logo-white.svg" alt="" width={379} height={107} loading="lazy" className={`${styles.logo} ${styles.logoOver}`} />
         </RouterLink>
         <nav className={styles.nav} aria-label={t("mainNav")}>
           {NAV.map((n) =>

@@ -5,8 +5,36 @@ import { useLocale, useTranslations } from "@/i18n/hooks";
 import { filtersQuery, formatMoney, productImage, productName, type SiteCatalog, type SiteProduct } from "@/site/catalog";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/site/contact";
 import { WhatsAppIcon } from "@/site/icons";
-import { Arrow, Magnetic, Marquee, SplitText, ZMark } from "./parts";
+import { Arrow, Magnetic, Marquee, SplitText, Viewfinder, ZMark } from "./parts";
+import { Smoke } from "./Smoke";
 import styles from "./Showcase.module.css";
+
+/* ── A cut between two scenes ──────────────────────────────────────────── */
+
+/**
+ * The seam between two scenes, crossed by a red bar and a black bar going
+ * opposite ways as it passes up the screen — the cut the hero films use
+ * between banners, played by the scroll. Takes no room in the page.
+ */
+export function Slash() {
+  const calm = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "start 0.15"],
+  });
+  const a = useTransform(scrollYProgress, [0, 1], ["-112%", "112%"]);
+  const b = useTransform(scrollYProgress, [0, 1], ["112%", "-112%"]);
+  if (calm) return null;
+  return (
+    <div ref={ref} className={styles.slash} aria-hidden="true">
+      <div className={styles.slashClip}>
+        <m.span className={styles.slashA} style={{ x: a }} />
+        <m.span className={styles.slashB} style={{ x: b }} />
+      </div>
+    </div>
+  );
+}
 
 /* ── Two tapes crossing ────────────────────────────────────────────────── */
 
@@ -38,6 +66,12 @@ export function Tapes() {
 }
 
 /* ── Wall of products ──────────────────────────────────────────────────── */
+
+/** Colours of the smoke behind the closing scene: two reds (red, green, blue from 0 to 1). */
+const FINALE_SMOKE = [
+  [0.72, 0.0, 0.0],
+  [0.98, 0.14, 0.1],
+] as const;
 
 const WALL_ROWS = 3;
 const WALL_PER_ROW = 14;
@@ -124,6 +158,8 @@ export function Wall({ catalog }: { catalog: SiteCatalog }) {
           </Marquee>
         ))}
       </m.div>
+      {/* Two red stage lights wandering over the wall. */}
+      <span className={styles.wallLight} aria-hidden="true" />
       <div className={styles.wallShade} aria-hidden="true" />
       <div className={styles.wallBadge}>
         <span className={styles.wallRing} aria-hidden="true" />
@@ -283,6 +319,7 @@ export function Aswar() {
           decoding="async"
           style={calm ? undefined : { opacity: logoShow, y: logoRise }}
         />
+        <span className={styles.aswarScan} aria-hidden="true" />
         <div className={styles.aswarCams} role="img" aria-label={t("dealerArt")}>
           <m.div className={`${styles.aswarCam} ${styles.aswarCamA}`} style={calm ? undefined : { x: aX, rotate: aTurn, opacity: aShow }}>
             <img src="/home-v2/hero/4-aswar_ma.webp" alt="" width={609} height={463} loading="lazy" decoding="async" />
@@ -326,6 +363,7 @@ export function Projects() {
   const clip = useMotionTemplate`circle(${iris}% at 50% 50%)`;
   const zoom = useTransform(scrollYProgress, [0.08, 0.7], [1.45, 1]);
   const drift = useTransform(scrollYProgress, [0, 1], ["-4%", "4%"]);
+  const onScreen = useInView(ref);
 
   return (
     <section ref={ref} id="solutions" className={styles.projects}>
@@ -341,6 +379,7 @@ export function Projects() {
           style={calm ? undefined : { scale: zoom, x: drift }}
         />
         <div className={styles.projectsShade} aria-hidden="true" />
+        <Viewfinder cam="CAM 04" name="SITE" run={onScreen && !calm} className={styles.projectsFinder} />
         <div className={styles.projectsText}>
           <span className={styles.kicker}>{t("projectsEyebrow")}</span>
           <h2 className={styles.projectsTitle}>
@@ -380,6 +419,7 @@ export function Finale() {
 
   return (
     <section ref={ref} className={styles.finale}>
+      <Smoke from={FINALE_SMOKE[0]} to={FINALE_SMOKE[1]} className={styles.smoke} />
       <m.div className={styles.finaleZ} aria-hidden="true" style={calm ? undefined : { clipPath: cut, scale: grow }}>
         <ZMark />
       </m.div>

@@ -42,6 +42,12 @@ export function settleAfterJump(ms = 260): () => void {
   return () => window.clearTimeout(timer);
 }
 
+/** Put the page at a position at once, with no glide (the home page's "play the film" moves it a step every frame). */
+export function placeScroll(top: number): void {
+  if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+  else window.scrollTo(0, top);
+}
+
 /**
  * Glide to a position, or to an element. An element lands below the fixed header
  * by its own `scroll-margin-top` (set for every section in site.module.css) —

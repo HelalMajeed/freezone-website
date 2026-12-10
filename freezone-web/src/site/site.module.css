@@ -85,12 +85,60 @@
   background: #ffffff;
   color: #0a0a0a;
   border-bottom: 1px solid #e7e5e4;
-  transition: box-shadow 0.25s ease;
+  transition:
+    box-shadow 0.25s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease;
 }
 
 /* Once the page has moved (or a menu is open) the bar lifts off it. */
 .headerRaised {
   box-shadow: 0 10px 30px -18px rgba(10, 10, 10, 0.35);
+}
+
+/* The home page is a dark film (components/showcase), so there the bar is dark
+   too, with white lettering and the white logo: clear while the page is at its
+   top and lies over the opening scene, dark glass once the page has moved.
+   pages/HomePage.tsx sets data-fz-over on <html> while it is shown. With a
+   header panel open (.mega) the bar is the usual white one, to match the panel. */
+:global(html[data-fz-over]) .header:not(:has(.mega)) {
+  background-color: rgba(8, 8, 10, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+
+:global(html[data-fz-over]) .header:not(:has(.mega)):not(.headerRaised) {
+  background-color: transparent;
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:global(html[data-fz-over]) .header:not(:has(.mega)) .iconBtn {
+  color: #ffffff;
+}
+
+:global(html[data-fz-over]) .header:not(:has(.mega)) .iconBtn:hover,
+:global(html[data-fz-over]) .header:not(:has(.mega)) .langBtn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:global(html[data-fz-over]) .header:not(:has(.mega)) .badgeDark {
+  background: #ffffff !important;
+  color: #0a0a0a;
+}
+
+/* The white logo, shown in place of the dark one while the bar is dark. */
+.header .logoOver,
+:global(html[data-fz-over]) .header:not(:has(.mega)) .logo:not(.logoOver) {
+  display: none;
+}
+
+:global(html[data-fz-over]) .header:not(:has(.mega)) .logoOver {
+  display: block;
 }
 
 .headerBar {

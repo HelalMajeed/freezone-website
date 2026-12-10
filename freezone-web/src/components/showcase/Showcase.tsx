@@ -1,23 +1,29 @@
 import { useEffect, useState } from "react";
 import { domAnimation, LazyMotion, m, useMotionValue, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { useTranslations } from "@/i18n/hooks";
 import { useCatalog } from "@/site/catalog";
 import { InLayer } from "@/site/layer";
+import { placeScroll } from "@/site/smooth";
 import { Cinema } from "./Cinema";
 import { Reel } from "./Reel";
-import { Aswar, Finale, Logos, Projects, Tapes, Wall } from "./Scenes";
+import { Aswar, Finale, Logos, Projects, Slash, Tapes, Wall } from "./Scenes";
 import styles from "./Showcase.module.css";
 
 /**
- * The home page, built like a short film that the scroll plays:
+ * The home page, built like a short film that the scroll plays — or that plays
+ * itself ("Play the film", see useTape below). It is dressed as footage from a
+ * FreeZone camera: dark throughout, with a viewfinder over two of the scenes.
  *
- *   1. Cinema   — a dark hall with one wide screen showing the six brand films
- *   2. Reel     — through the Z, into the store's sections as posters moving sideways
+ *   1. Cinema   — the whole first screen: the six brand films, one at a time, the camera moving over each
+ *   2. Reel     — through the Z, into a dark gallery: the store's sections as lit posters moving sideways
  *   3. Tapes    — two bands of lettering crossing
  *   4. Wall     — product pictures in bands that never stop, and how many there are
  *   5. Logos    — every brand as its logo
  *   6. Aswar    — the Aswar scene, played by the scroll
- *   7. Projects — the projects photo opening like a lens
- *   8. Finale   — red, the Z drawn in outline, the WhatsApp button
+ *   7. Projects — the projects photo opening like a lens, as a camera's view
+ *   8. Finale   — red smoke, the Z, the WhatsApp button
+ *
+ * A red bar and a black bar cross the seam between some scenes (Slash).
  *
  * Pictures carry it; words are kept to names, numbers and buttons. Every name
  * and figure comes from the catalogue (src/site/data). Motion is framer-motion
@@ -29,6 +35,8 @@ import styles from "./Showcase.module.css";
  */
 export default function Showcase({ play, onReady }: { play: boolean; onReady: () => void }) {
   const { data: catalog } = useCatalog();
+  const t = useTranslations("Showcase");
+  const [tape, toggleTape] = useTape();
 
   useEffect(() => {
     onReady();
@@ -38,24 +46,83 @@ export default function Showcase({ play, onReady }: { play: boolean; onReady: ()
     <LazyMotion features={domAnimation} strict>
       <div className={styles.root}>
         <Progress />
-        <Cinema play={play} />
+        <Cinema play={play} tape={tape} onTape={toggleTape} />
         {catalog ? (
           <>
             <Reel catalog={catalog} />
             <Tapes />
             <Wall catalog={catalog} />
+            <Slash />
             <Logos catalog={catalog} />
           </>
         ) : (
           <div className={styles.waiting} />
         )}
+        <Slash />
         <Aswar />
         <Projects />
+        <Slash />
         <Finale />
       </div>
       <Cursor />
+      {tape ? (
+        <InLayer>
+          <button type="button" className={styles.tapeStop} onClick={toggleTape} data-tape="">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+            </svg>
+            {t("stop")}
+          </button>
+        </InLayer>
+      ) : null}
     </LazyMotion>
   );
+}
+
+/**
+ * "Play the film": the page scrolls itself from where it is to its end at a
+ * steady pace, so every scene plays in turn like a video. Anything the visitor
+ * does — wheel, touch, a key, a click anywhere but the play/stop buttons —
+ * hands the page back at once. Returns whether it is playing, and the switch.
+ */
+function useTape(): [boolean, () => void] {
+  const [on, setOn] = useState(false);
+
+  useEffect(() => {
+    if (!on) return;
+    /* About a third of a screen a second. */
+    const speed = Math.max(190, window.innerHeight * 0.32);
+    let at = window.scrollY;
+    let last = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      at += speed * (Math.min(64, now - last) / 1000);
+      last = now;
+      const end = document.documentElement.scrollHeight - window.innerHeight;
+      placeScroll(Math.min(at, end));
+      if (at >= end) setOn(false);
+      else raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    const stop = () => setOn(false);
+    /* The play and stop buttons switch it themselves — a press on them must not also count as "the visitor took over". */
+    const stopUnlessSwitch = (e: Event) => {
+      if (!(e.target instanceof Element) || !e.target.closest("[data-tape]")) stop();
+    };
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchmove", stop, { passive: true });
+    window.addEventListener("keydown", stopUnlessSwitch);
+    window.addEventListener("pointerdown", stopUnlessSwitch);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchmove", stop);
+      window.removeEventListener("keydown", stopUnlessSwitch);
+      window.removeEventListener("pointerdown", stopUnlessSwitch);
+    };
+  }, [on]);
+
+  return [on, () => setOn((v) => !v)];
 }
 
 /** A red line under the header that fills as the page is read, like the bar of a video. */

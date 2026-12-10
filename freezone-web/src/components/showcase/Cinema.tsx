@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { m, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { m, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import { Link } from "@/navigation";
 import { useTranslations } from "@/i18n/hooks";
 import { HERO_NAMES, HERO_SCENES } from "@/components/home-v2/generated/heroScenes";
 import "@/components/home-v2/generated/homeMotion.css";
-import { isRtl } from "./parts";
+import { isRtl, Viewfinder } from "./parts";
 import styles from "./Showcase.module.css";
 
 /**
@@ -25,6 +25,31 @@ const FILM_LINKS: readonly string[] = [
 const FILM_SETS: readonly string[] = ["1-sunell", "2-servers", "3-rog", "4-aswar", "5-epson", "6-ezviz"].map(
   (name) => `/home-v2/hero/${name}_wide.webp`,
 );
+
+/**
+ * The film is shown larger than most screens are wide, and the camera moves
+ * over it once while it plays: [where it starts, where it comes to rest], with
+ * 1 = the film's left end in view, 0 = its middle and -1 = its right end. Every
+ * film ends where its own lettering is.
+ */
+const FILM_PAN: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [1, -1],
+  [-1, 1],
+  [-1, 1],
+  [-1, 1],
+  [-1, 1],
+];
+
+/**
+ * Each film's markup, wrapped once. React puts the markup into the page again
+ * whenever it is handed a new wrapper object — which would rebuild a film, and
+ * start all its movement over, on every redraw of the scene (a cut, the mouse
+ * entering the chapter bar). The same object every time leaves the film alone.
+ */
+const FILM_HTML: readonly { __html: string }[] = HERO_SCENES.map((html) => ({ __html: html }));
+
+const panOf = (film: number) => ({ "--from": FILM_PAN[film]?.[0] ?? 0, "--to": FILM_PAN[film]?.[1] ?? 0 }) as React.CSSProperties;
 
 /** A sideways drag longer than this (px) changes the film instead of opening it. */
 const SWIPE_PX = 44;
@@ -59,7 +84,16 @@ type FilmState = {
  * opening curtain still covers the page, so the first film starts as it is
  * revealed.
  */
-export function Cinema({ play }: { play: boolean }) {
+export function Cinema({
+  play,
+  tape,
+  onTape,
+}: {
+  play: boolean;
+  /** The page is playing itself (see Showcase › useTape). */ tape: boolean;
+  onTape: () => void;
+}) {
+  const tShow = useTranslations("Showcase");
   const t = useTranslations("HomeV2");
   const calm = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
@@ -80,6 +114,14 @@ export function Cinema({ play }: { play: boolean }) {
   const stageScale = useTransform(scrollYProgress, [0, 1], [1, 1.16]);
   const stageFade = useTransform(scrollYProgress, [0.35, 1], [1, 0.25]);
   const railFade = useTransform(scrollYProgress, [0, 0.3], [1, 0]);
+  /** Leaving, the hall moves at half the page's speed, so the next scene slides over it. */
+  const exitY = useTransform(scrollYProgress, [0, 1], ["0%", "46%"]);
+
+  /** The screen turns a little toward the mouse, like a thing with depth (-1…1 across and down the scene). */
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const turnY = useSpring(useTransform(mouseX, [-1, 1], [-2.6, 2.6]), { stiffness: 60, damping: 18 });
+  const turnX = useSpring(useTransform(mouseY, [-1, 1], [1.8, -1.8]), { stiffness: 60, damping: 18 });
 
   const go = useCallback((k: number) => {
     setState((s) => (k === s.slide ? s : { slide: k, prev: s.slide, cut: (s.cut % CUTS) + 1 }));
@@ -151,9 +193,20 @@ export function Cinema({ play }: { play: boolean }) {
   };
 
   return (
-    <section
+    <m.section
       ref={ref}
       className={`${styles.cine} ${onScreen ? "" : styles.cineIdle}`}
+      style={calm ? undefined : { y: exitY }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse") return;
+        const r = e.currentTarget.getBoundingClientRect();
+        mouseX.set(((e.clientX - r.left) / r.width) * 2 - 1);
+        mouseY.set(((e.clientY - r.top) / r.height) * 2 - 1);
+      }}
+      onPointerLeave={() => {
+        mouseX.set(0);
+        mouseY.set(0);
+      }}
       aria-roledescription="carousel"
       aria-label={t("heroLabel")}
       onFocus={(e) => {
@@ -174,9 +227,18 @@ export function Cinema({ play }: { play: boolean }) {
       <span className={styles.cineBeam} aria-hidden="true" />
       <span className={`${styles.cineBeam} ${styles.cineBeamB}`} aria-hidden="true" />
       <Dust on={onScreen && play && !calm} />
+      <Viewfinder
+        cam={`CAM ${String(slide + 1).padStart(2, "0")}`}
+        name={HERO_NAMES[slide]}
+        run={onScreen && play && !calm}
+        className={styles.cineFinder}
+      />
       {cut ? <span key={cut} className={styles.cineSweep} aria-hidden="true" /> : null}
 
-      <m.div className={styles.cineStage} style={calm ? undefined : { scale: stageScale, opacity: stageFade }}>
+      <m.div
+        className={styles.cineStage}
+        style={calm ? undefined : { scale: stageScale, opacity: stageFade, rotateX: turnX, rotateY: turnY, transformPerspective: 1800 }}
+      >
         <div
           className={styles.cineBand}
           onPointerDown={onPointerDown}
@@ -186,7 +248,7 @@ export function Cinema({ play }: { play: boolean }) {
           }}
         >
           <div className={styles.cinePan}>
-            {HERO_SCENES.map((html, k) => {
+            {FILM_HTML.map((_, k) => {
               const phase = !play
                 ? "fzh-bn-off"
                 : k === slide
@@ -194,26 +256,36 @@ export function Cinema({ play }: { play: boolean }) {
                   : k === prev
                     ? `fzh-bn-out fzh-bn-o${cut}`
                     : "fzh-bn-off";
+              const shown = play && (k === slide || k === prev);
               return (
+                /* The camera's own move over this film (see FILM_PAN); it keeps the order the films are stacked in. */
                 <div
                   key={k}
-                  className={`${styles.film} fzh-bn ${phase}`}
-                  aria-hidden={k !== slide}
-                  /* Static, generated markup (home-v2/generated/heroScenes.ts) — never user data. */
-                  dangerouslySetInnerHTML={mounted.has(k) ? { __html: html } : undefined}
-                />
+                  className={`${styles.filmPan} ${shown ? styles.filmPanOn : ""}`}
+                  style={{ ...panOf(k), zIndex: !play ? 1 : k === slide ? 4 : k === prev ? (cut === 6 ? 5 : 2) : 1 }}
+                >
+                  <div
+                    className={`${styles.film} fzh-bn ${phase}`}
+                    aria-hidden={k !== slide}
+                    /* Static, generated markup (home-v2/generated/heroScenes.ts) — never user data. */
+                    dangerouslySetInnerHTML={mounted.has(k) ? FILM_HTML[k] : undefined}
+                  />
+                </div>
               );
             })}
-          </div>
-          <div className={`${styles.fx} ${styles.fxUnder} fzh-fx ${cut ? `fzh-fx-t${cut}` : ""}`} aria-hidden="true">
-            <span className={`${styles.fxFill} fzh-fx-z`} style={{ background: "#C90000" }} />
-          </div>
-          <div className={`${styles.fx} ${styles.fxTop} fzh-fx ${cut ? `fzh-fx-t${cut}` : ""}`} aria-hidden="true">
-            <span className={`${styles.fxFill} fzh-fx-b1`} style={{ background: "#0a0a0a" }} />
-            <span className={`${styles.fxFill} fzh-fx-b2`} style={{ background: "#C90000" }} />
-            <span className={`${styles.fxFill} fzh-fx-b3`} style={{ background: "#ffffff" }} />
-            <span className={`${styles.fxFill} fzh-fx-line`} style={{ background: "#C90000" }} />
-            <span className={`${styles.fxSheen} ${cut % 2 ? "fzh-sh-a" : "fzh-sh-b"}`} />
+            {/* The bars and sheen of a cut travel with the film coming in, so their edges meet its edge. */}
+            <div key={cut} className={`${styles.filmPan} ${styles.fxPan} ${play ? styles.filmPanOn : ""}`} style={panOf(slide)} aria-hidden="true">
+              <div className={`${styles.fx} fzh-fx ${cut ? `fzh-fx-t${cut}` : ""}`}>
+                <span className={`${styles.fxFill} fzh-fx-z`} style={{ background: "#C90000" }} />
+              </div>
+              <div className={`${styles.fx} fzh-fx ${cut ? `fzh-fx-t${cut}` : ""}`}>
+                <span className={`${styles.fxFill} fzh-fx-b1`} style={{ background: "#0a0a0a" }} />
+                <span className={`${styles.fxFill} fzh-fx-b2`} style={{ background: "#C90000" }} />
+                <span className={`${styles.fxFill} fzh-fx-b3`} style={{ background: "#ffffff" }} />
+                <span className={`${styles.fxFill} fzh-fx-line`} style={{ background: "#C90000" }} />
+                <span className={`${styles.fxSheen} ${cut % 2 ? "fzh-sh-a" : "fzh-sh-b"}`} />
+              </div>
+            </div>
           </div>
           {/* The whole film is one link (the pictures carry no buttons of their own). */}
           <Link
@@ -231,7 +303,16 @@ export function Cinema({ play }: { play: boolean }) {
         {/* The floor under the screen: the set again, upside down and soft. */}
         <div className={styles.cineFloor} aria-hidden="true">
           {FILM_SETS.map((src, k) =>
-            mounted.has(k) ? <img key={src} src={src} alt="" decoding="async" className={k === slide && play ? styles.lit : ""} /> : null,
+            mounted.has(k) ? (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                decoding="async"
+                className={`${k === slide && play ? styles.lit : ""} ${play && (k === slide || k === prev) ? styles.floorOn : ""}`}
+                style={panOf(k)}
+              />
+            ) : null,
           )}
         </div>
       </m.div>
@@ -244,6 +325,14 @@ export function Cinema({ play }: { play: boolean }) {
       </button>
 
       <m.div className={styles.chapters} style={calm ? undefined : { opacity: railFade }} {...hold}>
+        {calm ? null : (
+          <button type="button" className={styles.tapeGo} onClick={onTape} data-tape="" aria-label={tShow(tape ? "stop" : "play")}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              {tape ? <path d="M6 5h4v14H6zM14 5h4v14h-4z" /> : <path d="M7 4.5v15l13-7.5z" />}
+            </svg>
+            <span>{tShow(tape ? "stop" : "play")}</span>
+          </button>
+        )}
         {HERO_NAMES.map((name, k) => (
           <button
             key={name}
@@ -270,7 +359,7 @@ export function Cinema({ play }: { play: boolean }) {
           </button>
         ))}
       </m.div>
-    </section>
+    </m.section>
   );
 }
 

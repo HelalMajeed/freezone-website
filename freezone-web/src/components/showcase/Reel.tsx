@@ -303,6 +303,21 @@ function PosterCard({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { amount: 0.3 });
+  /** The poster leans toward the mouse and a soft light follows it (set as CSS variables — no re-render). */
+  const lean = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    e.currentTarget.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
+    e.currentTarget.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
+    e.currentTarget.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+    e.currentTarget.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+  };
+  const rest = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty("--ry", "0deg");
+    e.currentTarget.style.setProperty("--rx", "0deg");
+  };
 
   return (
     <div
@@ -310,6 +325,8 @@ function PosterCard({
       data-card=""
       className={`${styles.poster} ${styles[`tone_${spec.tone}`]} ${seen ? styles.posterOn : ""}`}
       style={{ "--i": index } as CSSProperties}
+      onPointerMove={lean}
+      onPointerLeave={rest}
     >
       <Link href={`/products${filtersQuery({ cat: id })}`} className={styles.posterLink}>
         {spec.bg ? (
@@ -342,9 +359,7 @@ function PosterCard({
             </span>
           </span>
         ))}
-        <span className={styles.posterNo} aria-hidden="true">
-          {String(index + 1).padStart(2, "0")}
-        </span>
+        <span className={styles.posterShine} aria-hidden="true" />
         <span className={styles.posterLabel}>
           <span className={styles.posterText}>
             <span className={styles.posterName}>{name}</span>

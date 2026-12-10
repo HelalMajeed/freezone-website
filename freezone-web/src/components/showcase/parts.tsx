@@ -181,3 +181,46 @@ export function Arrow({ size = 20 }: { size?: number }) {
     </svg>
   );
 }
+
+/** A running camera clock, hours:minutes:seconds:frames at 25 frames a second, counted from when it appeared. */
+export function Timecode({ run }: { run: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const shown = useRef(-1);
+  useAnimationFrame((t) => {
+    const el = ref.current;
+    if (!run || !el) return;
+    const frames = Math.floor((t / 1000) * 25);
+    if (frames === shown.current) return;
+    shown.current = frames;
+    const two = (v: number) => String(v).padStart(2, "0");
+    const secs = Math.floor(frames / 25);
+    el.textContent = `${two(Math.floor(secs / 3600) % 100)}:${two(Math.floor(secs / 60) % 60)}:${two(secs % 60)}:${two(frames % 25)}`;
+  });
+  return <span ref={ref}>00:00:00:00</span>;
+}
+
+/**
+ * A camera's viewfinder drawn over a scene: four corner marks, the recording
+ * light with a running clock, and which camera this is. The showroom sells
+ * cameras — the home page is shown as their footage. Decoration, in Latin
+ * letters like a real viewfinder, hidden from assistive tech.
+ */
+export function Viewfinder({ cam, name, run, className = "" }: { cam: string; name?: string; run: boolean; className?: string }) {
+  return (
+    <div className={`${styles.finder} ${className}`} aria-hidden="true" dir="ltr">
+      <span className={`${styles.finderCorner} ${styles.finderTL}`} />
+      <span className={`${styles.finderCorner} ${styles.finderTR}`} />
+      <span className={`${styles.finderCorner} ${styles.finderBL}`} />
+      <span className={`${styles.finderCorner} ${styles.finderBR}`} />
+      <span className={styles.finderRec}>
+        <i />
+        REC
+        <Timecode run={run} />
+      </span>
+      <span className={styles.finderCam}>
+        {cam}
+        {name ? <b>{name}</b> : null}
+      </span>
+    </div>
+  );
+}

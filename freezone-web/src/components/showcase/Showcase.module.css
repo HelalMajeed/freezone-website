@@ -260,6 +260,7 @@
 
 /* Film grain over the dark scenes. */
 .cine::after,
+.reelStage::after,
 .wall::after,
 .aswarStage::after {
   content: "";
@@ -275,15 +276,18 @@
 /* ── 1 · The cinema ──────────────────────────────────────────────────────── */
 
 .cine {
-  /* Height of the film: a third of the page's width, so the whole 3:1 film
-     fits across it — but never taller than most of the screen. */
-  --bh: min(33.334cqw, calc(var(--screen) * 0.78));
-  /* On a narrow screen the film is shown larger than the page is wide; this is
-     how far the view travels to each side to show all of it. */
+  /* This scene lies under the header (clear while the page is at its top), so
+     it has the whole screen. */
+  --screen: 100svh;
+  /* Height of the film: most of the screen. The film is three times as wide as
+     it is tall, so on most screens it is wider than the page … */
+  --bh: min(46cqw, calc(var(--screen) * 0.8));
+  /* … and this is how far the camera travels to each side to show all of it. */
   --pd: max(0px, calc((var(--bh) * 3 - 100cqw) / 2));
   position: relative;
+  margin-top: calc(var(--bar) * -1);
   height: var(--screen);
-  min-height: 460px;
+  min-height: 520px;
   background: #050506;
   overflow: hidden;
   isolation: isolate;
@@ -293,13 +297,13 @@
 
 @container (max-width: 880px) {
   .cine {
-    --bh: max(33.334cqw, min(62cqw, calc(var(--screen) * 0.4)));
+    --bh: max(33.334cqw, min(84cqw, calc(var(--screen) * 0.44)));
   }
 
   /* An upright screen has more room than the film needs: the screen hangs a
      little higher, with the floor's reflection below it. */
   .cineStage {
-    top: calc(50% - var(--bh) / 2 - var(--screen) * 0.09);
+    top: calc(50% - var(--bh) / 2 - var(--screen) * 0.06);
   }
 }
 
@@ -394,9 +398,10 @@
 .cineStage {
   position: absolute;
   z-index: 3;
-  left: 0;
-  right: 0;
-  top: calc(50% - var(--bh) / 2 - var(--screen) * 0.045);
+  /* A little wider than the page: it turns toward the mouse, and its ends must not swing into view. */
+  left: -3cqw;
+  right: -3cqw;
+  top: calc(50% - var(--bh) / 2 - var(--screen) * 0.02);
   height: var(--bh);
   will-change: transform;
 }
@@ -407,8 +412,7 @@
   overflow: hidden;
 }
 
-/* Holds the films. As wide as the film (three times its height), centred, and
-   travelling from side to side where that is wider than the page. */
+/* Holds the films: as wide as the film (three times its height), centred on the page. */
 .cinePan {
   position: absolute;
   top: 0;
@@ -416,9 +420,26 @@
   left: 50%;
   width: max(100cqw, calc(var(--bh) * 3));
   margin-left: calc(max(100cqw, var(--bh) * 3) / -2);
+}
+
+/* The camera's move over one film. Where the film is wider than the page it
+   starts with one end in view and travels to the other while the film plays
+   (--from and --to are set per film in Cinema.tsx), then rests there. */
+.filmPan {
+  position: absolute;
+  inset: 0;
   perspective: 130cqw;
-  /* One crossing takes as long as one film stays (FILM_MS in Cinema.tsx). */
-  animation: fzcPan 4.6s ease-in-out infinite alternate;
+  transform: translateX(calc(var(--pd) * var(--from, 0)));
+}
+
+.filmPanOn {
+  animation: fzcPan 3.9s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+/* The bars and sheen of a cut, above every film. */
+.fxPan {
+  z-index: 6;
+  pointer-events: none;
 }
 
 /* One film (generated/heroScenes.ts puts a 3:1 set in the middle of this box).
@@ -430,12 +451,19 @@
   perspective: 90cqw;
 }
 
-/* The set behind each film fades out at its top and bottom edge, so the screen
-   melts into the light around it instead of ending in a line. (The products
-   and lettering sit in front of the set and are not faded.) */
+/* The set behind each film fades out toward all four of its edges, so the
+   screen melts into the light around it instead of ending in a line — also at
+   the film's two ends, which come into view when the camera reaches them. (The
+   products and lettering sit in front of the set and are not faded.) */
 .cine :global([class*="fzh-rk"]) {
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 10%, #000 90%, rgba(0, 0, 0, 0));
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 10%, #000 90%, rgba(0, 0, 0, 0));
+  -webkit-mask-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 10%, #000 90%, rgba(0, 0, 0, 0)),
+    linear-gradient(to right, rgba(0, 0, 0, 0), #000 8%, #000 92%, rgba(0, 0, 0, 0));
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 10%, #000 90%, rgba(0, 0, 0, 0)),
+    linear-gradient(to right, rgba(0, 0, 0, 0), #000 8%, #000 92%, rgba(0, 0, 0, 0));
+  mask-composite: intersect;
 }
 
 /* The coloured bars and the sheen of a cut (classes fzh-fx-* in homeMotion.css). */
@@ -444,14 +472,6 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-}
-
-.fxUnder {
-  z-index: 3;
-}
-
-.fxTop {
-  z-index: 6;
 }
 
 .fxFill {
@@ -508,17 +528,21 @@
   width: auto;
   max-width: none;
   translate: -50% 0;
-  transform: scaleY(-1);
+  transform: translateX(calc(var(--pd) * var(--from, 0))) scaleY(-1);
   filter: blur(6px) saturate(1.1);
   opacity: 0;
   transition: opacity 1s ease;
-  animation: fzcPanFloor 4.6s ease-in-out infinite alternate;
+}
+
+/* The reflection follows the film's camera move. */
+.root .cineFloor img.floorOn {
+  animation: fzcPanFloor 3.9s cubic-bezier(0.5, 0, 0.3, 1) both;
 }
 
 .cineArrow {
   position: absolute;
   z-index: 8;
-  top: calc(50% - var(--screen) * 0.045);
+  top: calc(50% - var(--screen) * 0.02);
   width: 56px;
   height: 56px;
   margin-top: -28px;
@@ -612,10 +636,8 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   white-space: nowrap;
   opacity: 0.55;
   transition: opacity 0.3s ease;
@@ -688,11 +710,211 @@
   }
 }
 
+/* "Play the film": the page scrolls itself through every scene (Showcase.tsx › useTape). */
+.tapeGo {
+  position: relative;
+  flex: none;
+  align-self: center;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--red);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    transform 0.4s var(--ease);
+}
+
+/* A ring going out from it now and then: this is the button to press. */
+.tapeGo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid rgba(255, 90, 90, 0.9);
+  opacity: 0;
+  animation: fzPulsePill 2.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.tapeGo:hover {
+  background: #e31616;
+  transform: scale(1.05);
+}
+
+.root .tapeGo:focus-visible {
+  outline-color: #ffffff;
+}
+
+@container (max-width: 880px) {
+  .tapeGo {
+    width: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .tapeGo span {
+    display: none;
+  }
+}
+
+/* While it plays: a way to stop it, under the header (drawn in the shell's layer). */
+.tapeStop {
+  position: fixed;
+  z-index: 340;
+  top: 78px;
+  left: 50%;
+  translate: -50% 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.84);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  animation: fzTapeIn 0.4s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.tapeStop:hover {
+  background: #c90000;
+}
+
+.tapeStop:focus-visible {
+  outline: 2px solid #c90000;
+  outline-offset: 3px;
+}
+
+/* ── The viewfinder (parts.tsx › Viewfinder) ─────────────────────────────── */
+
+.finder {
+  /* How far the marks stand from the edges: sides, top, bottom. */
+  --fi: clamp(12px, 2.2cqw, 34px);
+  --ft: var(--fi);
+  --fb: var(--fi);
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  color: #ffffff;
+  font-size: clamp(11px, 0.95cqw, 14px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.finderCorner {
+  position: absolute;
+  width: clamp(18px, 2.4cqw, 34px);
+  aspect-ratio: 1 / 1;
+  border: 0 solid rgba(255, 255, 255, 0.9);
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.55));
+}
+
+.finderTL {
+  top: var(--ft);
+  left: var(--fi);
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.finderTR {
+  top: var(--ft);
+  right: var(--fi);
+  border-top-width: 2px;
+  border-right-width: 2px;
+}
+
+.finderBL {
+  bottom: var(--fb);
+  left: var(--fi);
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+}
+
+.finderBR {
+  bottom: var(--fb);
+  right: var(--fi);
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+.finderRec,
+.finderCam {
+  position: absolute;
+  top: calc(var(--ft) + 12px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.finderRec {
+  left: calc(var(--fi) + 16px);
+}
+
+.finderRec i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff2323;
+  box-shadow: 0 0 12px #ff2323;
+  animation: fzBlink 1.2s steps(1, end) infinite;
+}
+
+.finderCam {
+  right: calc(var(--fi) + 16px);
+}
+
+.finderCam b {
+  font-weight: 700;
+  color: #ff7676;
+}
+
+/* Over the cinema: the marks keep clear of the header above and the chapter bar below. */
+.cineFinder {
+  --ft: calc(var(--bar) + 12px);
+  --fb: clamp(92px, calc(var(--screen) * 0.045 + 80px), 128px);
+}
+
+/* The top of the hall is darkened so the header's white lettering reads over any film. */
+.cineFinder::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 150px;
+  background: linear-gradient(to bottom, rgba(5, 5, 6, 0.72), rgba(5, 5, 6, 0));
+}
+
+@container (max-width: 700px) {
+  .finderCam b {
+    display: none;
+  }
+}
+
 /* Off screen, the hall rests. */
-.cineIdle .cinePan,
 .cineIdle .cineBeam,
 .cineIdle .cineLight img,
-.cineIdle .cineFloor img,
+.cineIdle .finderRec i,
 .cineIdle::after {
   animation-play-state: paused;
 }
@@ -703,7 +925,7 @@
   position: relative;
   /* One screen, plus the scrolling the gate and the reel take (set from Reel.tsx). */
   height: calc(var(--screen) + var(--reel-run, 2600px));
-  background: #f4f4f3;
+  background: #08080a;
 }
 
 .reelStage {
@@ -714,7 +936,22 @@
   display: flex;
   align-items: center;
   overflow: hidden;
-  background: #f4f4f3;
+  isolation: isolate;
+  /* A dark gallery: the posters are the lit things in it. */
+  background: #08080a;
+}
+
+/* Two soft lights, one red and one cold white, wandering over the stage behind the posters. */
+.reelStage::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(201, 0, 0, 0.5), rgba(201, 0, 0, 0) 36%),
+    radial-gradient(circle at 74% 64%, rgba(120, 150, 255, 0.16), rgba(120, 150, 255, 0) 38%);
+  animation: fzWander 16s ease-in-out infinite alternate;
+  pointer-events: none;
 }
 
 .reelTrack {
@@ -823,6 +1060,37 @@
   background: #101012;
   overflow: hidden;
   isolation: isolate;
+  /* A hairline of light round each poster, so the dark ones stand off the dark stage. */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+  /* The poster leans toward the mouse (--rx/--ry are set in Reel.tsx). */
+  transform: perspective(1500px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.6s var(--ease),
+    box-shadow 0.6s var(--ease);
+}
+
+/* A soft light on the poster where the mouse is. */
+.posterShine {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 44%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .poster:hover .posterLink {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.22),
+      0 40px 90px -30px rgba(201, 0, 0, 0.6);
+  }
+
+  .poster:hover .posterShine {
+    opacity: 1;
+  }
 }
 
 .root a.posterLink {
@@ -859,7 +1127,9 @@
   height: 100%;
   max-width: none;
   object-fit: cover;
-  transition: transform 1.4s var(--ease);
+  /* Never quite still: a slow push in and out, like a held camera shot. */
+  animation: fzKen 17s ease-in-out infinite alternate;
+  transition: scale 1.4s var(--ease);
 }
 
 .tone_dark .posterBg::after {
@@ -967,20 +1237,6 @@
   rotate: var(--tilt);
 }
 
-.posterNo {
-  position: absolute;
-  top: 18px;
-  inset-inline-start: 18px;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-}
-
 /* The label: all the words a poster carries. */
 .posterLabel {
   position: absolute;
@@ -1047,7 +1303,7 @@
 
 @media (hover: hover) {
   .posterLink:hover .posterBg img {
-    transform: scale(1.07);
+    scale: 1.06;
   }
 
   .posterLink:hover .posterGo {
@@ -1067,7 +1323,8 @@
   gap: 6px;
   padding: clamp(18px, 2.4cqw, 34px);
   border-radius: 28px;
-  background: var(--ink);
+  background: #151517;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
   transition: background 0.4s ease;
 }
 
@@ -1138,7 +1395,7 @@
   bottom: clamp(16px, 3svh, 30px);
   height: 3px;
   border-radius: 2px;
-  background: rgba(10, 10, 10, 0.12);
+  background: rgba(255, 255, 255, 0.18);
   overflow: hidden;
 }
 
@@ -1213,12 +1470,54 @@
   overflow-x: auto;
 }
 
+/* ── A cut between two scenes (Scenes.tsx › Slash) ───────────────────────── */
+
+.slash {
+  --sh: clamp(34px, 6.4cqw, 104px);
+  position: relative;
+  z-index: 6;
+  height: 0;
+  pointer-events: none;
+}
+
+/* The strip across the seam that the bars travel in; they come from, and leave to, outside it. */
+.slashClip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--sh) * -1);
+  height: calc(var(--sh) * 2);
+  overflow: hidden;
+}
+
+.slashA,
+.slashB {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--sh);
+  display: block;
+  clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
+  will-change: transform;
+}
+
+/* Each bar is edged with white, so it shows on a red, black or white ground alike. */
+.slashA {
+  top: calc(var(--sh) * 0.14);
+  background: linear-gradient(#ffffff 0 5%, var(--red) 5% 95%, #ffffff 95%);
+}
+
+.slashB {
+  top: calc(var(--sh) * 0.86);
+  background: linear-gradient(#ffffff 0 5%, var(--ink) 5% 95%, #ffffff 95%);
+}
+
 /* ── 3 · Two tapes ───────────────────────────────────────────────────────── */
 
 .tapes {
   position: relative;
   height: clamp(130px, 17cqw, 250px);
-  background: #f4f4f3;
+  background: #08080a;
 }
 
 .tape {
@@ -1241,8 +1540,10 @@
   transform: translateY(-50%) rotate(-3deg);
 }
 
+/* The second tape is white (on the dark ground a black one would be lost). */
 .tapeInk {
-  background: var(--ink);
+  background: #ffffff;
+  color: var(--ink);
   transform: translateY(-50%) rotate(2.6deg);
 }
 
@@ -1253,7 +1554,7 @@
 }
 
 .tapeInk .tapeZ {
-  color: #ff2b2b;
+  color: var(--red);
 }
 
 /* ── 4 · The wall of products ────────────────────────────────────────────── */
@@ -1269,6 +1570,30 @@
   overflow: hidden;
   isolation: isolate;
   perspective: 1500px;
+}
+
+/* A drawn background that moves (Smoke.tsx), behind a scene's contents. */
+.smoke {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Two red stage lights wandering over the wall (multiplied onto it: the white
+   tiles take the colour, the dark between them stays dark). */
+.wallLight {
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(ellipse 22% 30% at 30% 40%, rgba(201, 0, 0, 0.55), rgba(201, 0, 0, 0) 72%),
+    radial-gradient(ellipse 20% 26% at 72% 62%, rgba(201, 0, 0, 0.45), rgba(201, 0, 0, 0) 72%);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: fzWander 15s ease-in-out infinite alternate;
 }
 
 /* The three bands, larger than the section so its edges never show while it turns. */
@@ -1558,6 +1883,19 @@
   filter: drop-shadow(0 0 22px rgba(70, 150, 255, 0.9));
 }
 
+/* A band of blue light crossing the scene again and again, like a scanner. */
+.aswarScan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16%;
+  background: linear-gradient(90deg, rgba(90, 170, 255, 0), rgba(90, 170, 255, 0.2) 50%, rgba(90, 170, 255, 0));
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: fzScan 6.5s linear infinite;
+}
+
 .aswarCams {
   position: absolute;
   inset: 0;
@@ -1712,6 +2050,35 @@
   background:
     linear-gradient(180deg, rgba(10, 10, 10, 0.1) 20%, rgba(10, 10, 10, 0.82)),
     linear-gradient(270deg, rgba(10, 10, 10, 0.7), rgba(10, 10, 10, 0) 66%);
+}
+
+/* The photo as a camera's view: marks, the recording light, fine lines, and a
+   target that keeps searching the picture. */
+.projectsFinder {
+  z-index: auto;
+}
+
+.projectsFinder::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0 1px, rgba(255, 255, 255, 0) 1px 4px);
+}
+
+.projectsFinder::after {
+  content: "";
+  position: absolute;
+  top: 38%;
+  left: calc(50% + 21% * var(--dir));
+  width: clamp(54px, 7cqw, 110px);
+  aspect-ratio: 1 / 1;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 6px;
+  background:
+    linear-gradient(#ffffff, #ffffff) 50% 50% / 14px 1.5px no-repeat,
+    linear-gradient(#ffffff, #ffffff) 50% 50% / 1.5px 14px no-repeat;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  animation: fzSeek 9s ease-in-out infinite;
 }
 
 .projectsText {
@@ -1972,19 +2339,91 @@
 
 @keyframes fzcPan {
   from {
-    transform: translateX(var(--pd));
+    transform: translateX(calc(var(--pd) * var(--from, 0)));
   }
   to {
-    transform: translateX(calc(var(--pd) * -1));
+    transform: translateX(calc(var(--pd) * var(--to, 0)));
   }
 }
 
 @keyframes fzcPanFloor {
   from {
-    transform: translateX(var(--pd)) scaleY(-1);
+    transform: translateX(calc(var(--pd) * var(--from, 0))) scaleY(-1);
   }
   to {
-    transform: translateX(calc(var(--pd) * -1)) scaleY(-1);
+    transform: translateX(calc(var(--pd) * var(--to, 0))) scaleY(-1);
+  }
+}
+
+@keyframes fzPulsePill {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.14, 1.42);
+  }
+}
+
+@keyframes fzBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes fzKen {
+  from {
+    transform: scale(1) translateX(-1%);
+  }
+  to {
+    transform: scale(1.09) translateX(1%);
+  }
+}
+
+@keyframes fzWander {
+  from {
+    transform: translate(-6%, -4%) rotate(0deg);
+  }
+  to {
+    transform: translate(7%, 5%) rotate(24deg);
+  }
+}
+
+@keyframes fzScan {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(760%);
+  }
+}
+
+@keyframes fzSeek {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  22% {
+    transform: translate(-70%, 24%) scale(0.86);
+  }
+  48% {
+    transform: translate(46%, 40%) scale(1.12);
+  }
+  74% {
+    transform: translate(86%, -18%) scale(0.94);
+  }
+}
+
+@keyframes fzTapeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
   }
 }
 
@@ -2018,12 +2457,38 @@
     transition: none;
   }
 
+  /* The film whole and still: no wider than the page, nothing to pan. */
+  .cine {
+    --bh: min(33.334cqw, calc(var(--screen) * 0.78));
+    --pd: 0px;
+  }
+
+  .filmPanOn,
+  .root .cineFloor img.floorOn {
+    animation: none;
+  }
+
+  .posterLink {
+    transition: none;
+  }
+
+  .posterLink {
+    transform: none;
+  }
+
   .cine::after,
   .wall::after,
   .aswarStage::after,
   .cineBeam,
-  .cinePan,
   .cineSweep,
+  .finderRec i,
+  .tapeGo::before,
+  .reelStage::before,
+  .reelStage::after,
+  .wallLight,
+  .root .posterBg img,
+  .aswarScan,
+  .projectsFinder::after,
   .root .cineLight img,
   .root .cineFloor img,
   .artIn,

@@ -26,6 +26,14 @@ export default function HomePage() {
     return () => window.clearTimeout(id);
   }, [onOpen]);
 
+  /** On this page the header lies over the opening scene, clear, until the page moves (site.module.css › .header). */
+  useEffect(() => {
+    document.documentElement.dataset.fzOver = "";
+    return () => {
+      delete document.documentElement.dataset.fzOver;
+    };
+  }, []);
+
   return (
     <>
       <Seo title={title} description={t("seoHomeDesc")} />
@@ -33,8 +41,8 @@ export default function HomePage() {
       <InLayer>
         <Opening ready={ready} onOpen={onOpen} />
       </InLayer>
-      {/* One dark screen while the chunk arrives (the page opens on the cinema), so the footer does not jump up and back. */}
-      <Suspense fallback={<div style={{ minHeight: "calc(100svh - 63px)", background: "#050506" }} aria-hidden="true" />}>
+      {/* One dark screen while the chunk arrives (the page opens on the cinema, under the header), so the footer does not jump up and back. */}
+      <Suspense fallback={<div style={{ minHeight: "100svh", marginTop: -63, background: "#050506" }} aria-hidden="true" />}>
         <Showcase play={play} onReady={onReady} />
       </Suspense>
     </>

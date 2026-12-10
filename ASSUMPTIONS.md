@@ -354,3 +354,38 @@ the reference, "everything visual" instead of text.
 - Still for the owner to confirm before merge: the Aswar dealer line, and the
   two phrases on the tapes ("Electronics & solutions" — his own wording from the
   ads — and "Everything tech in one place").
+
+## A-27 · Home page, third pass: the page as camera footage, dark throughout, and "Play the film" (2026-12-10, same branch)
+Owner's verdict on A-26: still not enough — "make everything visual and everything
+animated and moving … like a video and cinematic view, I want something impressive."
+- **Read as:** more of the screen given to moving pictures, a darker, more
+  film-like page, and the page able to play by itself. The reference site still
+  could not be opened from here, so this is again built from his words.
+- **One idea to hold it together:** FreeZone sells cameras, so the page is shown as
+  a camera's footage — a viewfinder with a red recording light and a running clock
+  over the opening scene and the projects photo. Its lettering ("REC", "CAM 01") is
+  decoration in Latin letters in both languages, like a real viewfinder.
+- **The films are now cropped** (A-26 kept them whole): each fills about 80% of the
+  screen's height, which makes it wider than the page, and the camera moves over it
+  once and rests where that film's lettering is. With "reduce motion" each film is
+  whole and still, as before.
+- **The home page is dark from top to bottom** except the brands band (logo files
+  are made for a white ground). The sections reel became a dark gallery with lit
+  posters; the second tape is white instead of black.
+- **The header is dark on the home page only** (clear over the opening scene, dark
+  glass after), with the white logo that was already in `public/site`. Other pages
+  keep the white header. This touches the shared header (`SiteHeader.tsx`,
+  `site.module.css`): one extra logo image and one block of rules keyed on a flag
+  the home page sets.
+- **"Play the film"** scrolls the page by itself (about a third of a screen a
+  second) and stops the moment the visitor does anything. It never starts on its
+  own. Two new strings in both languages: play / stop.
+- **Moving backgrounds are drawn, not filmed:** red smoke behind the closing scene
+  is a small WebGL drawing; the AI video tools on the account still have no
+  credits, so no new footage was generated.
+- **Fixed on the way:** the films were being rebuilt — and all their movement
+  restarted — on every redraw of the opening scene (at each cut the outgoing film
+  went blank; moving the mouse onto the chapter bar restarted the current film).
+  This was already so in A-26.
+- Still for the owner to confirm before merge: the Aswar dealer line and the two
+  tape phrases (unchanged from A-26).
