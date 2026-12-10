@@ -302,7 +302,7 @@
 
   /* An upright screen has more room than the film needs: the screen hangs a
      little higher, with the floor's reflection below it. */
-  .cineStage {
+  .mainBand {
     top: calc(50% - var(--bh) / 2 - var(--screen) * 0.06);
   }
 }
@@ -373,7 +373,7 @@
 .dust {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 5;
   width: 100%;
   height: 100%;
   mix-blend-mode: screen;
@@ -395,15 +395,397 @@
 }
 
 /* The screen. Scaled by the scroll from Cinema.tsx, so it is placed with `top`. */
+/* Everything that moves with the scroll and turns toward the mouse: the wall of
+   cameras and the full-screen camera. A size container (its width is the page's),
+   so the wall can lay itself out for an upright screen. */
 .cineStage {
   position: absolute;
   z-index: 3;
-  /* A little wider than the page: it turns toward the mouse, and its ends must not swing into view. */
+  inset: 0;
+  container: cinestage / size;
+  will-change: transform;
+}
+
+/* ── The wall: the recorder's multi-camera view ── */
+
+.nvr {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  box-sizing: border-box;
+  padding: calc(var(--bar) + 60px) var(--pad) clamp(104px, calc(var(--screen) * 0.045 + 90px), 140px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.1cqw, 16px);
+  will-change: transform, opacity;
+}
+
+@container cinestage (orientation: portrait) {
+  .nvr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+    padding-top: calc(var(--bar) + 50px);
+  }
+}
+
+/* One camera's screen. Its film is fitted whole inside it (.camBox), letterboxed. */
+.cam {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0a0a0c;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.13),
+    0 24px 40px -26px rgba(0, 0, 0, 0.9);
+  container-type: size;
+  transition:
+    translate 0.45s var(--ease),
+    box-shadow 0.35s ease;
+}
+
+/* Static on an empty screen (also what shows while a film is still arriving), and a burst of it now and then. */
+.cam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0;
+  pointer-events: none;
+}
+
+.camBox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: min(100cqh, 33.334cqw);
+  translate: 0 -50%;
+}
+
+/* What a recorder writes over each picture: channel, recording light, name; fine lines and dark corners. */
+.camOver {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+
+.camCh,
+.camRec,
+.camName {
+  position: absolute;
+}
+
+.camCh {
+  top: 9px;
+  left: 12px;
+}
+
+.camRec {
+  top: 7px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.3s ease;
+}
+
+.camRec i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff2323;
+  box-shadow: 0 0 8px #ff2323;
+  animation: fzBlink 1.2s steps(1, end) infinite;
+}
+
+.camName {
+  left: 12px;
+  bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+@container (max-height: 120px) {
+  .camOver {
+    font-size: 9px;
+  }
+
+  .camName {
+    font-size: 10px;
+  }
+}
+
+/* The whole screen is the button (or, with "reduce motion", the link). */
+.camHit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.root .camHit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+/* The screen the target is on: a red frame, and LIVE instead of REC. */
+.camPick {
+  box-shadow:
+    0 0 0 2px var(--red),
+    0 0 50px -6px rgba(201, 0, 0, 0.75);
+}
+
+.camPick .camRec {
+  background: var(--red);
+}
+
+.camPick .camRec i {
+  background: #ffffff;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .nvr .cam:hover {
+    translate: 0 -4px;
+    box-shadow:
+      0 0 0 2px #ffffff,
+      0 30px 50px -24px rgba(0, 0, 0, 0.9);
+  }
+}
+
+/* Before the curtain opens the screens are dark; then they switch on one after
+   another — a bright line that opens into a picture — and from then on each
+   loses its signal for a moment now and then. */
+.nvrArmed .cam {
+  opacity: 0;
+}
+
+.nvrOn .cam {
+  animation:
+    fzPowerOn 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 0.12s + 0.15s) both,
+    fzSignal 9s steps(1, end) calc(var(--i, 0) * 1.6s + 3.2s) infinite;
+}
+
+.nvrOn .cam::after {
+  animation: fzSignalNoise 9s steps(1, end) calc(var(--i, 0) * 1.6s + 3.2s) infinite;
+}
+
+/* Behind the full-screen camera, or off screen, the wall rests. */
+.nvrAsleep :global(*),
+.nvrAsleep .cam,
+.cineIdle .nvr :global(*) {
+  animation-play-state: paused !important;
+}
+
+/* The target: red corner marks round the screen it is on; it glides from screen to screen. */
+.aim {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    left 0.8s var(--ease),
+    top 0.8s var(--ease),
+    width 0.8s var(--ease),
+    height 0.8s var(--ease),
+    opacity 0.3s ease;
+}
+
+.aimOn {
+  opacity: 1;
+}
+
+.aim::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  --c: var(--red);
+  background:
+    linear-gradient(var(--c), var(--c)) left top / 24px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) left top / 3px 24px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 24px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 3px 24px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 24px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 3px 24px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 24px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 3px 24px no-repeat;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 40, 0.8));
+  animation: fzAimBreathe 1.4s ease-in-out infinite;
+}
+
+/* Locking on: a frame closes in on the screen each time the target arrives. */
+.aim i {
+  position: absolute;
+  inset: -9px;
+  border: 2px solid var(--red);
+  border-radius: 16px;
+  animation: fzLock 0.8s var(--ease) 0.45s both;
+}
+
+/* ── One camera, full screen (opened out of its screen on the wall by Cinema.tsx) ── */
+
+.main {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  background: #050506;
+}
+
+.mainGrow {
+  position: absolute;
+  inset: 0;
+}
+
+/* The film's set, blurred, fills the screen around the film. */
+.root .mainLight {
+  position: absolute;
+  top: -14%;
+  left: -14%;
+  width: 128%;
+  height: 128%;
+  max-width: none;
+  object-fit: cover;
+  filter: blur(48px) saturate(1.25) brightness(0.9);
+  animation: fzcDrift 18s ease-in-out infinite alternate;
+}
+
+.mainGrow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.5) 100%);
+  pointer-events: none;
+}
+
+/* The film. A little wider than the page: it turns toward the mouse, and its ends
+   must not swing into view. It settles back slowly as each film plays. */
+.mainBand {
+  position: absolute;
+  z-index: 2;
   left: -3cqw;
   right: -3cqw;
   top: calc(50% - var(--bh) / 2 - var(--screen) * 0.02);
   height: var(--bh);
-  will-change: transform;
+  animation: fzSettle 6s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+/* A refresh line running down the picture as each camera comes up. */
+.mainScan {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 16%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.16) 75%, rgba(255, 255, 255, 0.6));
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: fzRefresh 1.15s cubic-bezier(0.45, 0, 0.25, 1) 0.2s both;
+}
+
+/* The static of a channel switch: noise, and bands jumping across the picture. */
+.mainStatic {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  opacity: 0;
+  background-color: #111114;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .8 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px;
+  pointer-events: none;
+}
+
+.mainStatic::before,
+.mainStatic::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40%;
+  height: 4%;
+}
+
+.mainStatic::before {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.mainStatic::after {
+  background: var(--red);
+}
+
+.cineSwitch .mainStatic {
+  animation: fzStatic 0.56s steps(1, end) both;
+}
+
+.cineSwitch .mainStatic::before {
+  animation: fzBandsA 0.56s steps(1, end) both;
+}
+
+.cineSwitch .mainStatic::after {
+  animation: fzBandsB 0.56s steps(1, end) both;
+}
+
+/* The picture jolts and loses its colour for a moment. */
+.cineSwitch .mainGrow {
+  animation: fzJolt 0.56s steps(1, end) both;
+}
+
+/* The grid button: back to all the cameras. */
+.gridGo {
+  flex: none;
+  align-self: center;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.4s var(--ease);
+}
+
+.gridGo:hover {
+  border-color: #ffffff;
+  transform: scale(1.06);
+}
+
+.gridGoOn {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.root .gridGo:focus-visible {
+  outline-color: #ffffff;
 }
 
 .cineBand {
@@ -464,32 +846,6 @@
     linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 10%, #000 90%, rgba(0, 0, 0, 0)),
     linear-gradient(to right, rgba(0, 0, 0, 0), #000 8%, #000 92%, rgba(0, 0, 0, 0));
   mask-composite: intersect;
-}
-
-/* The coloured bars and the sheen of a cut (classes fzh-fx-* in homeMotion.css). */
-.fx {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.fxFill {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  display: block;
-}
-
-.fxSheen {
-  position: absolute;
-  top: -10%;
-  bottom: -10%;
-  left: 0;
-  width: 16%;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0) 100%);
-  opacity: 0;
-  display: block;
 }
 
 .filmLink {
@@ -579,9 +935,13 @@
   transform: none;
 }
 
-.cine:hover .cineArrow,
+.cineFull:hover .cineArrow,
 .cineArrow:focus-visible {
   opacity: 1;
+}
+
+.cine:not(.cineFull) .cineArrow {
+  visibility: hidden;
 }
 
 .cineArrow:hover {
@@ -2553,6 +2913,217 @@
   }
 }
 
+@keyframes fzPowerOn {
+  0% {
+    opacity: 0;
+    scale: 0.25 0.006;
+    filter: brightness(4);
+  }
+  28% {
+    opacity: 1;
+    scale: 1 0.006;
+    filter: brightness(4);
+  }
+  62% {
+    scale: 1 1;
+    filter: brightness(1.7);
+  }
+  100% {
+    opacity: 1;
+    scale: 1 1;
+    filter: none;
+  }
+}
+
+/* Now and then a screen loses its signal for a moment (the same rhythm as fzSignalNoise). */
+@keyframes fzSignal {
+  0%,
+  95.4%,
+  100% {
+    filter: none;
+  }
+  95.5% {
+    filter: brightness(2.2) contrast(1.5) saturate(0);
+  }
+  96.4% {
+    filter: hue-rotate(90deg) saturate(3);
+  }
+  97.3% {
+    filter: none;
+  }
+}
+
+@keyframes fzSignalNoise {
+  0%,
+  95.4%,
+  100% {
+    opacity: 0;
+    background-position: 0 0;
+  }
+  95.5% {
+    opacity: 0.8;
+    background-position: 40px -60px;
+  }
+  96.4% {
+    opacity: 0.6;
+    background-position: -70px 30px;
+  }
+  97.3% {
+    opacity: 0;
+  }
+}
+
+@keyframes fzAimBreathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.025;
+  }
+}
+
+@keyframes fzLock {
+  from {
+    opacity: 0.95;
+    scale: 1.35;
+  }
+  to {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+@keyframes fzSettle {
+  from {
+    scale: 1.07;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes fzRefresh {
+  from {
+    translate: 0 -100%;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 640%;
+    opacity: 0;
+  }
+}
+
+@keyframes fzStatic {
+  0% {
+    opacity: 0.9;
+    background-position: 0 0;
+  }
+  14% {
+    opacity: 0.95;
+    background-position: 60px -90px;
+  }
+  28% {
+    opacity: 0.85;
+    background-position: -30px 40px;
+  }
+  42% {
+    opacity: 0.95;
+    background-position: 90px 10px;
+  }
+  56% {
+    opacity: 0.7;
+    background-position: -60px -40px;
+  }
+  70% {
+    opacity: 0.35;
+    background-position: 20px 70px;
+  }
+  84%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fzBandsA {
+  0% {
+    top: 12%;
+    height: 5%;
+  }
+  18% {
+    top: 61%;
+    height: 2%;
+  }
+  36% {
+    top: 33%;
+    height: 8%;
+  }
+  54% {
+    top: 79%;
+    height: 3%;
+  }
+  72%,
+  100% {
+    top: 46%;
+    height: 0%;
+  }
+}
+
+@keyframes fzBandsB {
+  0% {
+    top: 70%;
+    height: 2%;
+  }
+  18% {
+    top: 22%;
+    height: 6%;
+  }
+  36% {
+    top: 54%;
+    height: 2%;
+  }
+  54% {
+    top: 8%;
+    height: 4%;
+  }
+  72%,
+  100% {
+    top: 46%;
+    height: 0%;
+  }
+}
+
+@keyframes fzJolt {
+  0% {
+    translate: 0 0;
+    filter: none;
+  }
+  12% {
+    translate: -2.5% 0;
+    filter: saturate(3) hue-rotate(-30deg) contrast(1.4);
+  }
+  24% {
+    translate: 3% 1%;
+    filter: brightness(1.8) saturate(0);
+  }
+  36% {
+    translate: -1% -1%;
+    filter: hue-rotate(90deg) saturate(2.5);
+  }
+  48% {
+    translate: 1.5% 0;
+    filter: contrast(2) brightness(0.6);
+  }
+  60%,
+  100% {
+    translate: 0 0;
+    filter: none;
+  }
+}
+
 @keyframes fzWipeOff {
   from {
     transform: none;
@@ -2800,6 +3371,7 @@
   .cine::after,
   .wall::after,
   .aswarStage::after,
+  .camRec i,
   .cineBeam,
   .cineSweep,
   .finderRec i,

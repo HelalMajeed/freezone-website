@@ -1197,6 +1197,7 @@
     "nowShowing": "Now showing",
     "showPrev": "Previous product",
     "showNext": "Next product",
-    "showItem": "Product {{n}} of {{total}}"
+    "showItem": "Product {{n}} of {{total}}",
+    "allCams": "All cameras"
   }
 }

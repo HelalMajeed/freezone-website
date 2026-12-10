@@ -1197,6 +1197,7 @@
     "nowShowing": "يُعرض الآن",
     "showPrev": "المنتج السابق",
     "showNext": "المنتج التالي",
-    "showItem": "المنتج {{n}} من {{total}}"
+    "showItem": "المنتج {{n}} من {{total}}",
+    "allCams": "كل الكاميرات"
   }
 }

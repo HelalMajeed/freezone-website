@@ -443,3 +443,28 @@ moving like a video."
   steps aside, and a reel waits while it is pointed at. A section jumped past by a
   link opens when the visitor scrolls back to it.
 - With "reduce motion" none of this plays: cards simply in place.
+
+## A-30 · Home page: the opening banner as a security-camera recorder (2026-12-11, same branch)
+Owner, on the banner: "it's not well animated, it's bad — make it full animations,
+moving, effects; I want to see something more creative."
+- **Read as:** the large single film with a camera pan (A-27/A-28) was still one
+  picture sliding; he wants the banner itself to be a piece of motion, not a frame
+  around the films.
+- **The idea, from what the showroom sells:** the banner is the screen of a
+  security-camera recorder. It opens on the multi-camera view — the six brand films
+  playing at once, each screen switching on like a monitor — then a red target
+  picks one and the camera zooms into it to full screen. From there it either
+  switches channel through static or zooms back out to the wall and picks the next.
+  Labels on the screens (CH01, REC/LIVE, brand name) are in Latin letters in both
+  languages, like a real recorder's overlay.
+- **Interaction:** every screen on the wall is a button into that film; the marks,
+  arrows, swipe and arrow keys change camera; a new grid button ("All cameras" /
+  "كل الكاميرات") goes back to the wall; the full-screen film still opens what it
+  shows. The pointer on the wall or the controls holds it.
+- **Weight:** all six films are on the first screen at once, which is what the
+  page already loaded within its first seconds (about 1.5 MB of pictures in all);
+  behind the full-screen camera the wall's films are paused.
+- **"Reduce motion":** the wall alone, still, each screen a link to what it shows.
+- The previous home's six cut effects between banners are no longer used here
+  (the zoom and the channel switch take their place); they stay in the generated
+  files for `home-v2`.

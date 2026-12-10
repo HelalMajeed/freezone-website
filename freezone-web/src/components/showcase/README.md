@@ -15,7 +15,7 @@ mouse or the finger. The FreeZone identity: white page, black `#0a0a0a`, red
 | Scene | File › component | What it shows | Data |
 |---|---|---|---|
 | Opening curtain | `Opening.tsx` | Black screen, the red Z, then a diagonal black-and-red split. Once per visit; covers the moment this chunk is still arriving | — |
-| 1 · Cinema | `Cinema.tsx` | The whole first screen, under the header: the six brand films of the previous home, one at a time, shown larger than the screen with the camera moving over each and coming to rest on its lettering; a viewfinder (recording light, clock, camera number); the screen turns toward the mouse; chapter marks like a video player, with the "Play the film" button | films: `home-v2/generated/heroScenes.ts`; camera moves: `FILM_PAN` |
+| 1 · Cinema | `Cinema.tsx` | The whole first screen, under the header, dressed as a security-camera recorder's screen (A-30). It opens on the **multi-camera wall**: the six brand films of the previous home playing side by side, each screen switching on like a monitor (a bright line opening into a picture) and losing its signal for a moment now and then. A red target glides to one screen and the camera **zooms into it** until it fills the screen; the film plays there, larger than the page, with the camera moving over it, a refresh line and a band of light as it comes up. Then it either **switches channel** straight to the next camera through a burst of static, or **zooms back out** to the wall and picks the next one. Any screen on the wall can be clicked; the marks, arrows, a swipe or the arrow keys change camera; the grid button goes back to the wall; a click on the full-screen film opens what it shows. A viewfinder (recording light, clock, camera number) lies over all of it, and the whole turns slightly toward the mouse | films: `home-v2/generated/heroScenes.ts`; camera moves: `FILM_PAN`; timings: `FILM_MS`, `WALL_MS`, `ZOOM_MS`, `SWITCH_MS` |
 | 2 · Sections (`#categories`) | `Cards.tsx › Sections` | The six "shop by section" cards of the previous home with their looping product scenes, larger. The card under the mouse leans, lights up and has the floor (the others step back); a red line along each card's bottom shows how far through its loop the clip is | scenes: `home-v2/generated/sectionScenes.ts`; cards and links: `SECTION_CARDS` |
 | 3 · Now showing | `Cards.tsx › Reels` | One card for every section of the catalogue, each playing its own products one after another: the photo arrives with a pop inside a turning ring, with brand, name and price. The clip waits while the pointer is on the card; marks under it jump to a product, arrows and a sideways swipe step, a click opens the product | the catalogue; the owner's picks for laptops, routers and cameras: `PICKS` |
 | 4 · Tapes | `Scenes.tsx › Tapes` | Two bands of lettering crossing | strings |
@@ -105,6 +105,19 @@ poster's `cqw` / `cqh`, and its pictures have a wide and an upright layout).
   simply in place.
 - Off screen, scenes rest (the hall's animations pause, bands stop, the dust is not
   drawn).
+
+### How the banner zooms
+
+The wall (`.nvr`, six `.cam` screens) and the full-screen camera (`.main`) are both
+inside `.cineStage`. Going in, `Cinema.tsx` measures the chosen screen and the
+full-screen film just before the first frame and runs three animations together: the
+full-screen layer's clip opens from that screen's frame to the whole stage, the
+layer's content starts at that screen's size and place and grows to its own, and the
+wall pushes in and fades behind it. Out is the same, backwards. A channel switch is
+CSS only (`.cineSwitch`: static, jumping bands, a jolt of the picture); the new film
+is put in under the static. Behind the full-screen camera, and off screen, the wall's
+films are paused. The class names `.nvr`/`.cam` are not `.wall`/`.tile` on purpose:
+those belong to the product wall further down the same stylesheet.
 
 ## The header on this page
 
