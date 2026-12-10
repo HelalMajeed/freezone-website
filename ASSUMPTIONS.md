@@ -468,3 +468,26 @@ moving, effects; I want to see something more creative."
 - The previous home's six cut effects between banners are no longer used here
   (the zoom and the channel switch take their place); they stay in the generated
   files for `home-v2`.
+
+## A-31 · Home page: back to one film at a time, with far more motion and effects; no recording look (2026-12-11, same branch)
+Owner, on A-30: "I don't like the grid in the top banner — make it like before, but
+each one animated more and more, faster, moving better, much more animations and
+effects; use your best video skills; don't put recording stuff or red dot; enhance
+the design."
+- **Undone:** the camera wall, the zoom and the channel switch (A-30); the banner is
+  again one film at a time with the six generated cuts.
+- **Faster:** a film every 3.8 s (was 4.6 s); the camera's move over each film takes
+  3.3 s.
+- **On every cut:** a zoom punch with a slight roll, a white flash, light streaks
+  rushing across (every third one red), a burst of sparks from the middle, and the
+  film's name flying through, glowing in the film's own colour.
+- **While a film plays:** the camera moves over it and settles; a lens flare and
+  then a glint cross the picture; coloured light leaks in at the corners; the
+  film's 3D layers turn with the mouse, so nearer things move more than the set.
+- **Each film has its colour** (cyan for Sunell, pink for ROG, blue for Aswar and
+  Epson …), used for its light.
+- **No recording look anywhere:** the viewfinder (REC, red dot, clock, camera
+  number) is gone from the banner and from the projects photo, and the red dot
+  beside "Now showing" is gone too.
+- The flying name is the brand name in Latin letters in both languages, as on the
+  films themselves.

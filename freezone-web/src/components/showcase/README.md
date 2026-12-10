@@ -15,14 +15,14 @@ mouse or the finger. The FreeZone identity: white page, black `#0a0a0a`, red
 | Scene | File › component | What it shows | Data |
 |---|---|---|---|
 | Opening curtain | `Opening.tsx` | Black screen, the red Z, then a diagonal black-and-red split. Once per visit; covers the moment this chunk is still arriving | — |
-| 1 · Cinema | `Cinema.tsx` | The whole first screen, under the header, dressed as a security-camera recorder's screen (A-30). It opens on the **multi-camera wall**: the six brand films of the previous home playing side by side, each screen switching on like a monitor (a bright line opening into a picture) and losing its signal for a moment now and then. A red target glides to one screen and the camera **zooms into it** until it fills the screen; the film plays there, larger than the page, with the camera moving over it, a refresh line and a band of light as it comes up. Then it either **switches channel** straight to the next camera through a burst of static, or **zooms back out** to the wall and picks the next one. Any screen on the wall can be clicked; the marks, arrows, a swipe or the arrow keys change camera; the grid button goes back to the wall; a click on the full-screen film opens what it shows. A viewfinder (recording light, clock, camera number) lies over all of it, and the whole turns slightly toward the mouse | films: `home-v2/generated/heroScenes.ts`; camera moves: `FILM_PAN`; timings: `FILM_MS`, `WALL_MS`, `ZOOM_MS`, `SWITCH_MS` |
+| 1 · Cinema | `Cinema.tsx` | The whole first screen, under the header (A-31): the six brand films of the previous home, one at a time, every 3.8 s, shown larger than the page. Each film comes in with one of the six generated cuts, a zoom punch and a slight roll, a white flash, light streaks rushing across, a burst of sparks from the middle, and its name flying through, glowing in the film's own colour; while it plays, the camera moves over it and settles, a lens flare and then a glint cross the picture, and coloured light leaks in at the corners. The film's 3D layers turn with the mouse, so nearer things move more. Chapter marks like a video player, with the "Play the film" button; arrows, swipe and arrow keys change film | films: `home-v2/generated/heroScenes.ts`; camera moves: `FILM_PAN`; each film's colour: `TINTS`; timing: `FILM_MS` |
 | 2 · Sections (`#categories`) | `Cards.tsx › Sections` | The six "shop by section" cards of the previous home with their looping product scenes, larger. The card under the mouse leans, lights up and has the floor (the others step back); a red line along each card's bottom shows how far through its loop the clip is | scenes: `home-v2/generated/sectionScenes.ts`; cards and links: `SECTION_CARDS` |
 | 3 · Now showing | `Cards.tsx › Reels` | One card for every section of the catalogue, each playing its own products one after another: the photo arrives with a pop inside a turning ring, with brand, name and price. The clip waits while the pointer is on the card; marks under it jump to a product, arrows and a sideways swipe step, a click opens the product | the catalogue; the owner's picks for laptops, routers and cameras: `PICKS` |
 | 4 · Tapes | `Scenes.tsx › Tapes` | Two bands of lettering crossing | strings |
 | 5 · Logos (`#brands`) | `Scenes.tsx › Logos` | Every brand as its logo, in two bands that never stop | catalogue brands + `LOGO_FILES`; a brand without a logo file is set in type |
 | 6 · Wall (`#offers`) | `Scenes.tsx › Wall` | Product photos in three bands that never stop, seen at an angle, red stage lights wandering over them; the number of products counting up; the way to all of them | the catalogue |
 | 7 · Aswar | `Scenes.tsx › Aswar` | The Aswar stage. It plays by itself each time it comes on screen: focus pulls in, the logo lights, two cameras fly in, the line and its button arrive | `public/home-v2/hero/4-aswar_*` |
-| 8 · Projects (`#solutions`) | `Scenes.tsx › Projects` | The projects photo opening like a lens and shown as a camera's view (viewfinder, fine lines, a target that keeps searching); the button opens the project-quote form | `HomeV2.projects*` strings |
+| 8 · Projects (`#solutions`) | `Scenes.tsx › Projects` | The projects photo opening like a lens; the button opens the project-quote form | `HomeV2.projects*` strings |
 | 9 · Finale | `Scenes.tsx › Finale` | Red smoke that never stops moving (`Smoke.tsx`), the Z rising in, rings from a round WhatsApp button, the number | `src/site/contact.ts` |
 | Cuts | `Scenes.tsx › Slash` | Before the dark scenes: a red bar and a black bar crossing the seam in opposite directions | — |
 
@@ -69,9 +69,6 @@ The four ids are the ones the header and footer link to — keep them.
   Arabic, because Arabic letters join).
 - `Magnetic` — a button that leans toward the mouse. `Arrow` — points where reading
   continues.
-- `Viewfinder` / `Timecode` — the camera's marks: four corners, the recording light
-  with a clock running at 25 frames a second, the camera's number. Decoration, in
-  Latin letters like a real viewfinder, hidden from assistive tech.
 - `Smoke.tsx` — a moving background drawn by the graphics card (WebGL): smoke
   drifting between two colours, at a third of the screen's size, only while on
   screen; one still frame with "reduce motion"; nothing where WebGL is missing (the
@@ -106,18 +103,19 @@ poster's `cqw` / `cqh`, and its pictures have a wide and an upright layout).
 - Off screen, scenes rest (the hall's animations pause, bands stop, the dust is not
   drawn).
 
-### How the banner zooms
+### How the banner's effects are made
 
-The wall (`.nvr`, six `.cam` screens) and the full-screen camera (`.main`) are both
-inside `.cineStage`. Going in, `Cinema.tsx` measures the chosen screen and the
-full-screen film just before the first frame and runs three animations together: the
-full-screen layer's clip opens from that screen's frame to the whole stage, the
-layer's content starts at that screen's size and place and grows to its own, and the
-wall pushes in and fades behind it. Out is the same, backwards. A channel switch is
-CSS only (`.cineSwitch`: static, jumping bands, a jolt of the picture); the new film
-is put in under the static. Behind the full-screen camera, and off screen, the wall's
-films are paused. The class names `.nvr`/`.cam` are not `.wall`/`.tile` on purpose:
-those belong to the product wall further down the same stylesheet.
+- The films and their six cuts are generated (`home-v2/generated`); everything added
+  here plays on top of them without changing them. Camera moves use the separate
+  `scale`, `rotate` and `translate` properties, which add to the films' own
+  `transform` animations instead of replacing them (`.filmPanOn`: the pan, the zoom
+  punch and the roll; `.fzh-bn-img` / `fzh-shk*`: the turn with the mouse, from the
+  `--mx` / `--my` variables `Cinema.tsx` sets).
+- What plays over each film is one layer re-keyed on every cut (`.cutFx`): the flash,
+  the streaks, the flying name, the lens flare and the glint, each a CSS animation
+  with its own delay. Its colour is the film's (`--tint`, from `TINTS`).
+- The sparks are drawn on the dust canvas (`Dust`), which is above the film.
+- None of it with "reduce motion": the films are shown whole and still.
 
 ## The header on this page
 

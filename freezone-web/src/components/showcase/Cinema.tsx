@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { m, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { m, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Link } from "@/navigation";
 import { useTranslations } from "@/i18n/hooks";
 import { HERO_NAMES, HERO_SCENES } from "@/components/home-v2/generated/heroScenes";
 import "@/components/home-v2/generated/homeMotion.css";
-import { isRtl, Viewfinder } from "./parts";
+import { isRtl } from "./parts";
 import styles from "./Showcase.module.css";
 
 /**
@@ -27,10 +27,10 @@ const FILM_SETS: readonly string[] = ["1-sunell", "2-servers", "3-rog", "4-aswar
 );
 
 /**
- * Full screen, the film is shown larger than most screens are wide, and the
- * camera moves over it once while it plays: [where it starts, where it comes
- * to rest], with 1 = the film's left end in view, 0 = its middle and -1 = its
- * right end. Every film ends where its own lettering is.
+ * The film is shown larger than most screens are wide, and the camera moves
+ * over it once while it plays: [where it starts, where it comes to rest], with
+ * 1 = the film's left end in view, 0 = its middle and -1 = its right end. Every
+ * film ends where its own lettering is.
  */
 const FILM_PAN: readonly (readonly [number, number])[] = [
   [1, 0],
@@ -44,58 +44,66 @@ const FILM_PAN: readonly (readonly [number, number])[] = [
 /**
  * Each film's markup, wrapped once. React puts the markup into the page again
  * whenever it is handed a new wrapper object — which would rebuild a film, and
- * start all its movement over, on every redraw of the scene. The same object
- * every time leaves the film alone.
+ * start all its movement over, on every redraw of the scene (a cut, the mouse
+ * entering the chapter bar). The same object every time leaves the film alone.
  */
 const FILM_HTML: readonly { __html: string }[] = HERO_SCENES.map((html) => ({ __html: html }));
 
-const panOf = (film: number) => ({ "--from": FILM_PAN[film]?.[0] ?? 0, "--to": FILM_PAN[film]?.[1] ?? 0 }) as CSSProperties;
-const two = (n: number) => String(n).padStart(2, "0");
+const panOf = (film: number) => ({ "--from": FILM_PAN[film]?.[0] ?? 0, "--to": FILM_PAN[film]?.[1] ?? 0 }) as React.CSSProperties;
 
-const COUNT = HERO_SCENES.length;
-/** A sideways drag longer than this (px) changes the camera instead of opening the film. */
+/** A sideways drag longer than this (px) changes the film instead of opening it. */
 const SWIPE_PX = 44;
-/** How long one film plays full screen. */
-const FILM_MS = 4600;
-/** How long the wall of cameras shows before the camera goes into the next one … */
-const WALL_MS = 2400;
-/** … the first time (from the moment the screens start switching on) … */
-const WALL_FIRST_MS = 2900;
-/** … and after the visitor asked for the wall. */
-const WALL_ASKED_MS = 6000;
-/** When, on the wall, the target moves on to the next screen. */
-const RETARGET_MS = 700;
-/** The zoom into a screen, and back out. */
-const ZOOM_MS = 950;
-/** A channel switch: static over the picture; the new film is put in under it at SWAP_AT_MS. */
-const SWITCH_MS = 560;
-const SWAP_AT_MS = 210;
-const ZOOM_EASE = "cubic-bezier(0.76, 0, 0.24, 1)";
+/** Each film stays this long before the next one cuts in. */
+const FILM_MS = 3800;
 
 /**
- * wall   — the six cameras on one screen, all playing
- * in     — the camera zooms into one of them
- * live   — that one full screen
- * switch — a channel switch straight to another camera, through static
- * out    — the camera zooms back out to the wall
+ * Each film's own colour of light (in the order of HERO_NAMES): the lens flare,
+ * the glow of its name as it flies through, and the light leaking in at the
+ * edges are tinted with it.
  */
-type Phase = "wall" | "in" | "live" | "switch" | "out";
+const TINTS: readonly string[] = ["#38d6ff", "#dfe7ef", "#ff3df0", "#3f8bff", "#4aa8ff", "#5fd4ff"];
+
+/** The light streaks of a cut: where across the film each one runs (%), and how thick it is. */
+const STREAKS: readonly (readonly [number, number])[] = [
+  [8, 1],
+  [17, 2],
+  [26, 1],
+  [38, 3],
+  [47, 1],
+  [55, 2],
+  [63, 1],
+  [72, 3],
+  [83, 1],
+  [91, 2],
+];
+const COUNT = HERO_SCENES.length;
+/** Six different cuts, used in turn (generated/homeMotion.css: fzh-t1…6 / fzh-o1…6). */
+const CUTS = 6;
+
+type FilmState = {
+  /** Film on screen. */
+  slide: number;
+  /** Film that is leaving (-1 before the first cut). */
+  prev: number;
+  /** Which cut is playing: 0 = none yet, then 1…6 in turn. */
+  cut: number;
+};
 
 /**
- * The opening scene, dressed as what the showroom sells: the screen of a
- * security-camera recorder. It opens on the multi-camera view — the six brand
- * films (the previous home's banners) playing side by side, each screen
- * switching on like a monitor — then a red target picks one and the camera
- * zooms into it until it fills the screen, where the film plays with the
- * camera moving over it. After that it either jumps straight to the next
- * camera through a burst of static, or zooms back out to the wall and picks
- * the next one. Any screen on the wall can be clicked; the marks at the
- * bottom, the arrows, a swipe or the arrow keys change camera; the grid button
- * goes back to the wall; a click on the full-screen film opens what it shows.
- * The pointer on the controls or on the wall holds it; it rests off screen.
+ * The opening scene of the home page: a dark hall with one wide screen across
+ * it. The screen plays the six brand films in turn (the layered banners of
+ * generated/heroScenes.ts, with all their own motion); each film's set, blurred,
+ * lights the hall around the screen and is mirrored on the floor under it, and
+ * dust drifts through the light. Scrolling away, the screen comes toward the
+ * viewer and dims.
  *
- * With "reduce motion" it is the wall alone, still, each screen a link.
- * `play` turns true when the opening curtain starts to open.
+ * On a narrow screen the film is shown larger than the page is wide and the
+ * view travels slowly from side to side across it.
+ *
+ * Step through with the arrows, the chapter marks, the keyboard arrows or a
+ * swipe; a click or tap opens what the film shows. `play` is false while the
+ * opening curtain still covers the page, so the first film starts as it is
+ * revealed.
  */
 export function Cinema({
   play,
@@ -111,36 +119,14 @@ export function Cinema({
   const calm = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const onScreen = useInView(ref, { amount: 0.25 });
-
-  const [phase, setPhase] = useState<Phase>("wall");
-  /** The camera full screen (or about to be). */
-  const [ch, setCh] = useState(0);
-  /** The screen the target is on, on the wall. */
-  const [pick, setPick] = useState(0);
-  /** Bumped for every new full-screen film, which remounts it so it plays from its start. */
-  const [run, setRun] = useState(0);
-  /** Bumped by every choice of the visitor, so the timers start counting again. */
+  const [state, setState] = useState<FilmState>({ slide: 0, prev: -1, cut: 0 });
+  const [mounted, setMounted] = useState<ReadonlySet<number>>(() => new Set([0, 1]));
+  /** Bumped when the visitor picks a film, so the timer starts counting again. */
   const [timerKey, setTimerKey] = useState(0);
+  /** Waiting: the pointer is on the controls, or the keyboard focus is inside the scene. */
   const [held, setHeld] = useState(false);
   const [focus, setFocus] = useState(false);
   const paused = held || focus || !play || !onScreen;
-
-  /** Films shown full screen so far: every second change goes back out through the wall. */
-  const lives = useRef(0);
-  const firstWall = useRef(true);
-  const askedWall = useRef(false);
-  const nextPick = useRef(0);
-  const switchTarget = useRef(0);
-
-  const stageRef = useRef<HTMLDivElement>(null);
-  const wallRef = useRef<HTMLDivElement>(null);
-  const tileRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const mainRef = useRef<HTMLDivElement>(null);
-  const growRef = useRef<HTMLDivElement>(null);
-  const filmRef = useRef<HTMLDivElement>(null);
-  /** Where the target sits on the wall, in the stage's own pixels. */
-  const [aim, setAim] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   /** Set by a swipe so the click that ends it does not also open the film. */
   const swiped = useRef(false);
@@ -152,169 +138,65 @@ export function Cinema({
   /** Leaving, the hall moves at half the page's speed, so the next scene slides over it. */
   const exitY = useTransform(scrollYProgress, [0, 1], ["0%", "46%"]);
 
-  /** The screen turns a little toward the mouse, like a thing with depth (-1…1 across and down the scene). */
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const turnY = useSpring(useTransform(mouseX, [-1, 1], [-2.6, 2.6]), { stiffness: 60, damping: 18 });
-  const turnX = useSpring(useTransform(mouseY, [-1, 1], [1.8, -1.8]), { stiffness: 60, damping: 18 });
+  /**
+   * The mouse, -1…1 across and down the scene, handed to the stylesheet as --mx
+   * and --my (once a frame at most). Each film is built of layers at different
+   * depths; the stylesheet turns them with it, so the nearer things move more.
+   */
+  const pointer = useRef({ x: 0, y: 0, raf: 0 });
+  const aimAt = (el: HTMLElement, x: number, y: number) => {
+    const p = pointer.current;
+    p.x = x;
+    p.y = y;
+    if (p.raf) return;
+    p.raf = requestAnimationFrame(() => {
+      p.raf = 0;
+      el.style.setProperty("--mx", p.x.toFixed(3));
+      el.style.setProperty("--my", p.y.toFixed(3));
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(pointer.current.raf), []);
 
-  const full = phase !== "wall";
-
-  /* ── Moves ── */
-
-  const zoomIn = (k: number) => {
-    firstWall.current = false;
-    askedWall.current = false;
-    setCh(k);
-    setPick(k);
-    setRun((r) => r + 1);
-    setPhase("in");
+  const go = useCallback((k: number) => {
+    setState((s) => (k === s.slide ? s : { slide: k, prev: s.slide, cut: (s.cut % CUTS) + 1 }));
     setTimerKey((n) => n + 1);
-  };
-  const switchTo = (k: number) => {
-    if (k === ch) return;
-    switchTarget.current = k;
-    setPhase("switch");
-    setTimerKey((n) => n + 1);
-  };
-  const zoomOut = (then: number) => {
-    nextPick.current = then;
-    setPick(ch);
-    setPhase("out");
-    setTimerKey((n) => n + 1);
-  };
-  /** Another camera, by number: through static when one is full screen, by zooming in from the wall. */
-  const choose = (k: number) => {
-    if (phase === "wall") zoomIn(k);
-    else if (phase === "live") switchTo(k);
-  };
-  const step = (by: 1 | -1) => choose(((((phase === "wall" ? pick : ch) + by) % COUNT) + COUNT) % COUNT);
-  const toWall = () => {
-    if (phase !== "live") return;
-    askedWall.current = true;
-    zoomOut((ch + 1) % COUNT);
-  };
+  }, []);
 
-  /* ── Time ── */
+  const step = useCallback((by: 1 | -1) => {
+    setState((s) => ({ slide: (s.slide + by + COUNT) % COUNT, prev: s.slide, cut: (s.cut % CUTS) + 1 }));
+    setTimerKey((n) => n + 1);
+  }, []);
 
-  /* On the wall: the target moves on to the next screen, then the camera goes in. */
   useEffect(() => {
-    if (calm || paused || phase !== "wall") return;
-    const first = firstWall.current;
-    const wait = first ? WALL_FIRST_MS : askedWall.current ? WALL_ASKED_MS : WALL_MS;
-    const retarget = first ? undefined : window.setTimeout(() => setPick(nextPick.current), RETARGET_MS);
-    const go = window.setTimeout(() => zoomIn(nextPick.current), wait);
-    return () => {
-      window.clearTimeout(go);
-      if (retarget) window.clearTimeout(retarget);
-    };
-  }, [phase, paused, calm, timerKey]);
-
-  /* Full screen: after the film's time, the next camera — straight through static, or out through the wall. */
-  useEffect(() => {
-    if (calm || paused || phase !== "live") return;
-    const id = window.setTimeout(() => {
-      const next = (ch + 1) % COUNT;
-      lives.current += 1;
-      if (lives.current % 2 === 1) switchTo(next);
-      else zoomOut(next);
+    if (paused || calm) return;
+    const id = window.setInterval(() => {
+      if (document.hidden) return;
+      setState((s) => ({ slide: (s.slide + 1) % COUNT, prev: s.slide, cut: (s.cut % CUTS) + 1 }));
     }, FILM_MS);
+    return () => window.clearInterval(id);
+  }, [timerKey, paused, calm]);
+
+  /** Keep the film on screen and the one after it in the page. */
+  useEffect(() => {
+    setMounted((set) => {
+      const next = (state.slide + 1) % COUNT;
+      if (set.has(state.slide) && set.has(next)) return set;
+      const out = new Set(set);
+      out.add(state.slide);
+      out.add(next);
+      return out;
+    });
+  }, [state.slide]);
+
+  /** Once the page is idle, bring in the rest so a picked film is ready at once. */
+  useEffect(() => {
+    const all = () => setMounted(new Set(HERO_SCENES.map((_, k) => k)));
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const id = window.setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(all, { timeout: 4000 }) : all()), 3000);
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- switchTo/zoomOut only set state; the timer restarts on timerKey
-  }, [phase, paused, calm, ch, timerKey]);
+  }, []);
 
-  /* A channel switch plays to its end even if the pointer arrives meanwhile. */
-  useEffect(() => {
-    if (phase !== "switch") return;
-    const swap = window.setTimeout(() => {
-      setCh(switchTarget.current);
-      setPick(switchTarget.current);
-      setRun((r) => r + 1);
-    }, SWAP_AT_MS);
-    const done = window.setTimeout(() => setPhase("live"), SWITCH_MS);
-    return () => {
-      window.clearTimeout(swap);
-      window.clearTimeout(done);
-    };
-  }, [phase]);
-
-  /* ── The zoom ──
-     The full-screen layer opens out of the screen on the wall: its clip starts
-     on that screen's frame, and the film inside starts at that screen's size
-     and place, so the two meet; the wall behind pushes in and fades. Out is
-     the same, backwards. Measured just before the first frame is drawn. */
-  useLayoutEffect(() => {
-    if (phase !== "in" && phase !== "out") return;
-    const stage = stageRef.current;
-    const tile = tileRefs.current[ch];
-    const box = tile?.querySelector<HTMLElement>("[data-box]");
-    const main = mainRef.current;
-    const grow = growRef.current;
-    const film = filmRef.current;
-    const wall = wallRef.current;
-    const done = () => setPhase(phase === "in" ? "live" : "wall");
-    if (!stage || !tile || !box || !main || !grow || !film || !wall || typeof main.animate !== "function") {
-      done();
-      return;
-    }
-    const S = stage.getBoundingClientRect();
-    /* The stage may be scaled by the scroll: work in its own pixels. */
-    const k = S.width / (stage.offsetWidth || S.width) || 1;
-    const local = (r: DOMRect) => ({ l: (r.left - S.left) / k, t: (r.top - S.top) / k, w: r.width / k, h: r.height / k });
-    const T = local(tile.getBoundingClientRect());
-    const B = local(box.getBoundingClientRect());
-    const F = local(film.getBoundingClientRect());
-    const W = S.width / k;
-    const H = S.height / k;
-    const clipTile = `inset(${T.t}px ${W - T.l - T.w}px ${H - T.t - T.h}px ${T.l}px round 12px)`;
-    const clipFull = "inset(0px 0px 0px 0px round 0px)";
-    const scale = B.h / F.h;
-    const dx = B.l + B.w / 2 - (F.l + F.w / 2);
-    const dy = B.t + B.h / 2 - (F.t + F.h / 2);
-    grow.style.transformOrigin = `${F.l + F.w / 2}px ${F.t + F.h / 2}px`;
-    wall.style.transformOrigin = `${T.l + T.w / 2}px ${T.t + T.h / 2}px`;
-    const small = `translate(${dx}px, ${dy}px) scale(${scale})`;
-    const opts: KeyframeAnimationOptions = { duration: ZOOM_MS, easing: ZOOM_EASE, fill: "both" };
-    const inward = phase === "in";
-    const anims = [
-      main.animate(inward ? [{ clipPath: clipTile }, { clipPath: clipFull }] : [{ clipPath: clipFull }, { clipPath: clipTile }], opts),
-      grow.animate(inward ? [{ transform: small }, { transform: "none" }] : [{ transform: "none" }, { transform: small }], opts),
-      wall.animate(
-        inward
-          ? [
-              { transform: "none", opacity: 1 },
-              { transform: "scale(1.3)", opacity: 0.12 },
-            ]
-          : [
-              { transform: "scale(1.3)", opacity: 0.12 },
-              { transform: "none", opacity: 1 },
-            ],
-        opts,
-      ),
-    ];
-    anims[0]!.onfinish = done;
-    return () => anims.forEach((a) => a.cancel());
-  }, [phase, ch]);
-
-  /* The target follows the screen it is on, and the screens when the page changes size. */
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const place = () => {
-      const tile = tileRefs.current[pick];
-      if (!tile) return;
-      const S = stage.getBoundingClientRect();
-      const k = S.width / (stage.offsetWidth || S.width) || 1;
-      const r = tile.getBoundingClientRect();
-      setAim({ x: (r.left - S.left) / k, y: (r.top - S.top) / k, w: r.width / k, h: r.height / k });
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, [pick]);
-
-  /* ── Pointer and keys ── */
+  const { slide, prev, cut } = state;
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -344,26 +226,17 @@ export function Cinema({
     onPointerLeave: () => setHeld(false),
   };
 
-  const shownCh = full ? ch : pick;
-  const live = phase === "live" || phase === "switch";
-
   return (
     <m.section
       ref={ref}
-      className={`${styles.cine} ${onScreen ? "" : styles.cineIdle} ${full && !calm ? styles.cineFull : ""} ${
-        phase === "switch" ? styles.cineSwitch : ""
-      }`}
+      className={`${styles.cine} ${onScreen ? "" : styles.cineIdle}`}
       style={calm ? undefined : { y: exitY }}
       onPointerMove={(e) => {
-        if (e.pointerType !== "mouse") return;
+        if (e.pointerType !== "mouse" || calm) return;
         const r = e.currentTarget.getBoundingClientRect();
-        mouseX.set(((e.clientX - r.left) / r.width) * 2 - 1);
-        mouseY.set(((e.clientY - r.top) / r.height) * 2 - 1);
+        aimAt(e.currentTarget, ((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
       }}
-      onPointerLeave={() => {
-        mouseX.set(0);
-        mouseY.set(0);
-      }}
+      onPointerLeave={(e) => aimAt(e.currentTarget, 0, 0)}
       aria-roledescription="carousel"
       aria-label={t("heroLabel")}
       onFocus={(e) => {
@@ -375,201 +248,168 @@ export function Cinema({
       }}
       onKeyDown={onKeyDown}
     >
-      {/* The hall: the chosen film's set, blurred, lights the room behind the screens. */}
+      {/* The hall: each film's set, blurred, fills the screen behind the film itself. */}
       <div className={styles.cineLight} aria-hidden="true">
-        {FILM_SETS.map((src, k) => (
-          <img key={src} src={src} alt="" decoding="async" className={k === shownCh && play ? styles.lit : ""} />
-        ))}
+        {FILM_SETS.map((src, k) =>
+          mounted.has(k) ? <img key={src} src={src} alt="" decoding="async" className={k === slide && play ? styles.lit : ""} /> : null,
+        )}
       </div>
       <span className={styles.cineBeam} aria-hidden="true" />
       <span className={`${styles.cineBeam} ${styles.cineBeamB}`} aria-hidden="true" />
+      <Dust on={onScreen && play && !calm} burst={cut} />
+      {/* Darker at the top, so the header's white lettering reads over any film. */}
+      <span className={styles.cineScrim} aria-hidden="true" />
+      {cut ? <span key={cut} className={styles.cineSweep} aria-hidden="true" /> : null}
+      {/* Coloured light leaking in at the edges, in this film's colour. */}
+      {play && !calm ? (
+        <span key={`leak-${cut}`} className={styles.cineLeak} style={{ "--tint": TINTS[slide] } as CSSProperties} aria-hidden="true" />
+      ) : null}
 
-      <m.div
-        ref={stageRef}
-        className={styles.cineStage}
-        style={calm ? undefined : { scale: stageScale, opacity: stageFade, rotateX: turnX, rotateY: turnY, transformPerspective: 1800 }}
-      >
-        {/* The recorder's multi-camera view. */}
+      <m.div className={styles.cineStage} style={calm ? undefined : { scale: stageScale, opacity: stageFade }}>
         <div
-          ref={wallRef}
-          className={`${styles.nvr} ${!calm && !play ? styles.nvrArmed : ""} ${!calm && play ? styles.nvrOn : ""} ${live ? styles.nvrAsleep : ""}`}
-          {...hold}
+          className={styles.cineBand}
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            drag.current = null;
+          }}
         >
-          {FILM_HTML.map((html, k) => (
-            <div
-              key={k}
-              ref={(el) => {
-                tileRefs.current[k] = el;
-              }}
-              className={`${styles.cam} ${!calm && k === pick && !full ? styles.camPick : ""}`}
-              style={{ "--i": k } as CSSProperties}
-            >
-              <span className={styles.camBox} data-box="">
-                {/* Static, generated markup (home-v2/generated/heroScenes.ts) — never user data. */}
-                <span className={`${styles.film} fzh-bn fzh-bn-on`} aria-hidden="true" dangerouslySetInnerHTML={html} />
-              </span>
-              <span className={styles.camOver} aria-hidden="true" dir="ltr">
-                <span className={styles.camCh}>CH{two(k + 1)}</span>
-                <span className={styles.camRec}>
-                  <i />
-                  {!calm && k === pick && !full ? "LIVE" : "REC"}
-                </span>
-                <span className={styles.camName}>{HERO_NAMES[k]}</span>
-              </span>
-              {calm ? (
-                <Link href={FILM_LINKS[k] ?? "/products"} className={styles.camHit} aria-label={t("heroOpen", { name: HERO_NAMES[k] })} />
-              ) : (
-                <button
-                  type="button"
-                  className={styles.camHit}
-                  aria-label={t("heroDot", { n: k + 1, name: HERO_NAMES[k] })}
-                  tabIndex={full ? -1 : 0}
-                  onClick={() => (phase === "wall" ? zoomIn(k) : undefined)}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* The target: it glides to the screen the camera will go into next. */}
-        {!calm && aim ? (
-          <span
-            className={`${styles.aim} ${phase === "wall" && play ? styles.aimOn : ""}`}
-            style={{ left: aim.x, top: aim.y, width: aim.w, height: aim.h }}
-            aria-hidden="true"
-          >
-            <i key={pick} />
-          </span>
-        ) : null}
-
-        {/* One camera, full screen. */}
-        {!calm && full ? (
-          <div ref={mainRef} className={styles.main}>
-            <div ref={growRef} className={styles.mainGrow}>
-              <img key={`light-${ch}`} className={styles.mainLight} src={FILM_SETS[ch]} alt="" decoding="async" aria-hidden="true" />
-              <div className={styles.mainBand}>
-                <div
-                  className={styles.cineBand}
-                  onPointerDown={onPointerDown}
-                  onPointerUp={onPointerUp}
-                  onPointerCancel={() => {
-                    drag.current = null;
-                  }}
-                >
-                  <div className={styles.cinePan}>
-                    <div key={`pan-${run}`} ref={filmRef} className={`${styles.filmPan} ${styles.filmPanOn}`} style={panOf(ch)}>
-                      {/* Remounted for every new film, so it plays from its start. Static, generated markup. */}
-                      <div className={`${styles.film} fzh-bn fzh-bn-on`} aria-hidden="true" dangerouslySetInnerHTML={FILM_HTML[ch]} />
-                    </div>
-                  </div>
-                  {/* The whole film is one link (the pictures carry no buttons of their own). */}
-                  <Link
-                    href={FILM_LINKS[ch] ?? "/products"}
-                    className={styles.filmLink}
-                    aria-label={t("heroOpen", { name: HERO_NAMES[ch] })}
-                    draggable={false}
-                    tabIndex={live ? 0 : -1}
-                    onClick={(e) => {
-                      if (!swiped.current) return;
-                      e.preventDefault();
-                      swiped.current = false;
-                    }}
-                  />
-                </div>
-                {/* The floor under the screen: the set again, upside down and soft. */}
-                <div className={styles.cineFloor} aria-hidden="true">
-                  <img
-                    key={`floor-${run}`}
-                    src={FILM_SETS[ch]}
-                    alt=""
-                    decoding="async"
-                    className={`${styles.lit} ${styles.floorOn}`}
-                    style={panOf(ch)}
-                  />
-                </div>
-              </div>
-              {/* A refresh line running down the picture, and a band of light across it, as each camera comes up. */}
-              <span key={`scan-${run}`} className={styles.mainScan} aria-hidden="true" />
-              <span key={`sweep-${run}`} className={styles.cineSweep} aria-hidden="true" />
-              {/* Static of a channel switch. */}
-              <span className={styles.mainStatic} aria-hidden="true" />
-            </div>
-          </div>
-        ) : null}
-      </m.div>
-
-      <Dust on={onScreen && play && !calm} />
-      <Viewfinder
-        cam={full ? `CAM ${two(ch + 1)}` : `MULTI ${COUNT} CH`}
-        name={full ? HERO_NAMES[ch] : undefined}
-        run={onScreen && play && !calm}
-        className={styles.cineFinder}
-      />
-
-      {!calm ? (
-        <>
-          <button type="button" className={`${styles.cineArrow} ${styles.cinePrev}`} aria-label={t("heroPrev")} onClick={() => step(-1)} {...hold}>
-            <Chevron />
-          </button>
-          <button type="button" className={`${styles.cineArrow} ${styles.cineNext}`} aria-label={t("heroNext")} onClick={() => step(1)} {...hold}>
-            <Chevron />
-          </button>
-
-          <m.div className={styles.chapters} style={{ opacity: railFade }} {...hold}>
-            <button type="button" className={styles.tapeGo} onClick={onTape} data-tape="" aria-label={tShow(tape ? "stop" : "play")}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                {tape ? <path d="M6 5h4v14H6zM14 5h4v14h-4z" /> : <path d="M7 4.5v15l13-7.5z" />}
-              </svg>
-              <span>{tShow(tape ? "stop" : "play")}</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.gridGo} ${!full ? styles.gridGoOn : ""}`}
-              aria-label={tShow("allCams")}
-              aria-pressed={!full}
-              title={tShow("allCams")}
-              onClick={toWall}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <rect x="3" y="4" width="8" height="4.5" rx="1" />
-                <rect x="13" y="4" width="8" height="4.5" rx="1" />
-                <rect x="3" y="9.75" width="8" height="4.5" rx="1" />
-                <rect x="13" y="9.75" width="8" height="4.5" rx="1" />
-                <rect x="3" y="15.5" width="8" height="4.5" rx="1" />
-                <rect x="13" y="15.5" width="8" height="4.5" rx="1" />
-              </svg>
-            </button>
-            {HERO_NAMES.map((name, k) => {
-              const on = k === shownCh;
+          <div className={styles.cinePan}>
+            {FILM_HTML.map((_, k) => {
+              const phase = !play
+                ? "fzh-bn-off"
+                : k === slide
+                  ? `fzh-bn-on${cut ? ` fzh-bn-t${cut}` : ""}`
+                  : k === prev
+                    ? `fzh-bn-out fzh-bn-o${cut}`
+                    : "fzh-bn-off";
+              const shown = play && (k === slide || k === prev);
               return (
-                <button
-                  key={name}
-                  type="button"
-                  className={`${styles.chapter} ${on ? styles.chapterOn : ""}`}
-                  aria-label={t("heroDot", { n: k + 1, name })}
-                  aria-current={on && full ? "true" : undefined}
-                  onClick={() => choose(k)}
+                /* The camera's own move over this film (see FILM_PAN); it keeps the order the films are stacked in. */
+                <div
+                  key={k}
+                  className={`${styles.filmPan} ${shown ? styles.filmPanOn : ""}`}
+                  style={{ ...panOf(k), zIndex: !play ? 1 : k === slide ? 4 : k === prev ? (cut === 6 ? 5 : 2) : 1 }}
                 >
-                  <span className={styles.chapterText} aria-hidden="true">
-                    <span className={styles.chapterNo}>{two(k + 1)}</span>
-                    <span className={styles.chapterName}>{name}</span>
-                  </span>
-                  <span className={styles.chapterLine} aria-hidden="true">
-                    {on && phase === "live" && play ? (
-                      /* Fills while this camera's time runs; re-keyed so it starts again on every change. */
-                      <span
-                        key={`${run}-${timerKey}`}
-                        className={`${styles.chapterFill} ${paused ? styles.chapterHeld : ""}`}
-                        style={{ animationDuration: `${FILM_MS}ms` }}
-                      />
-                    ) : null}
-                  </span>
-                </button>
+                  <div
+                    className={`${styles.film} fzh-bn ${phase}`}
+                    aria-hidden={k !== slide}
+                    /* Static, generated markup (home-v2/generated/heroScenes.ts) — never user data. */
+                    dangerouslySetInnerHTML={mounted.has(k) ? FILM_HTML[k] : undefined}
+                  />
+                </div>
               );
             })}
-          </m.div>
-        </>
-      ) : null}
+            {/* The bars and sheen of a cut travel with the film coming in, so their edges meet its edge. */}
+            <div key={cut} className={`${styles.filmPan} ${styles.fxPan} ${play ? styles.filmPanOn : ""}`} style={panOf(slide)} aria-hidden="true">
+              <div className={`${styles.fx} fzh-fx ${cut ? `fzh-fx-t${cut}` : ""}`}>
+                <span className={`${styles.fxFill} fzh-fx-z`} style={{ background: "#C90000" }} />
+              </div>
+              <div className={`${styles.fx} fzh-fx ${cut ? `fzh-fx-t${cut}` : ""}`}>
+                <span className={`${styles.fxFill} fzh-fx-b1`} style={{ background: "#0a0a0a" }} />
+                <span className={`${styles.fxFill} fzh-fx-b2`} style={{ background: "#C90000" }} />
+                <span className={`${styles.fxFill} fzh-fx-b3`} style={{ background: "#ffffff" }} />
+                <span className={`${styles.fxFill} fzh-fx-line`} style={{ background: "#C90000" }} />
+                <span className={`${styles.fxSheen} ${cut % 2 ? "fzh-sh-a" : "fzh-sh-b"}`} />
+              </div>
+            </div>
+          </div>
+          {/* What plays over each film: on a cut a flash, light streaks and the name flying through; then a lens
+              flare and a glint across the picture. Re-keyed with every cut, so it all plays again. */}
+          {play && !calm ? (
+            <div
+              key={`fx-${cut}`}
+              className={`${styles.cutFx} ${cut ? styles.cutFxCut : ""}`}
+              style={{ "--tint": TINTS[slide] } as CSSProperties}
+              aria-hidden="true"
+            >
+              <span className={styles.cutFlash} />
+              <span className={styles.cutStreaks}>
+                {STREAKS.map(([top, size], k) => (
+                  <i key={k} style={{ "--k": k, top: `${top}%`, height: size } as CSSProperties} />
+                ))}
+              </span>
+              <span className={styles.cutTitle} dir="ltr" style={{ "--len": HERO_NAMES[slide]?.length ?? 8 } as CSSProperties}>
+                {HERO_NAMES[slide]}
+              </span>
+              <span className={styles.cutFlare}>
+                <i />
+              </span>
+              <span className={styles.cutGlint} />
+            </div>
+          ) : null}
+          {/* The whole film is one link (the pictures carry no buttons of their own). */}
+          <Link
+            href={FILM_LINKS[slide] ?? "/products"}
+            className={styles.filmLink}
+            aria-label={t("heroOpen", { name: HERO_NAMES[slide] })}
+            draggable={false}
+            onClick={(e) => {
+              if (!swiped.current) return;
+              e.preventDefault();
+              swiped.current = false;
+            }}
+          />
+        </div>
+        {/* The floor under the screen: the set again, upside down and soft. */}
+        <div className={styles.cineFloor} aria-hidden="true">
+          {FILM_SETS.map((src, k) =>
+            mounted.has(k) ? (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                decoding="async"
+                className={`${k === slide && play ? styles.lit : ""} ${play && (k === slide || k === prev) ? styles.floorOn : ""}`}
+                style={panOf(k)}
+              />
+            ) : null,
+          )}
+        </div>
+      </m.div>
+
+      <button type="button" className={`${styles.cineArrow} ${styles.cinePrev}`} aria-label={t("heroPrev")} onClick={() => step(-1)} {...hold}>
+        <Chevron />
+      </button>
+      <button type="button" className={`${styles.cineArrow} ${styles.cineNext}`} aria-label={t("heroNext")} onClick={() => step(1)} {...hold}>
+        <Chevron />
+      </button>
+
+      <m.div className={styles.chapters} style={calm ? undefined : { opacity: railFade }} {...hold}>
+        {calm ? null : (
+          <button type="button" className={styles.tapeGo} onClick={onTape} data-tape="" aria-label={tShow(tape ? "stop" : "play")}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              {tape ? <path d="M6 5h4v14H6zM14 5h4v14h-4z" /> : <path d="M7 4.5v15l13-7.5z" />}
+            </svg>
+            <span>{tShow(tape ? "stop" : "play")}</span>
+          </button>
+        )}
+        {HERO_NAMES.map((name, k) => (
+          <button
+            key={name}
+            type="button"
+            className={`${styles.chapter} ${k === slide ? styles.chapterOn : ""}`}
+            aria-label={t("heroDot", { n: k + 1, name })}
+            aria-current={k === slide ? "true" : undefined}
+            onClick={() => go(k)}
+          >
+            <span className={styles.chapterText} aria-hidden="true">
+              <span className={styles.chapterNo}>{String(k + 1).padStart(2, "0")}</span>
+              <span className={styles.chapterName}>{name}</span>
+            </span>
+            <span className={styles.chapterLine} aria-hidden="true">
+              {k === slide && play ? (
+                /* Fills while this film's time runs; re-keyed so it starts again on every change. */
+                <span
+                  key={`${slide}-${timerKey}`}
+                  className={`${styles.chapterFill} ${paused ? styles.chapterHeld : ""}`}
+                  style={{ animationDuration: `${FILM_MS}ms` }}
+                />
+              ) : null}
+            </span>
+          </button>
+        ))}
+      </m.div>
     </m.section>
   );
 }
@@ -595,10 +435,24 @@ function Chevron() {
 }
 
 type Mote = { x: number; y: number; r: number; v: number; a: number; o: number };
+type Spark = { x: number; y: number; vx: number; vy: number; life: number; age: number; w: number; red: boolean };
 
-/** Dust in the light: a few dozen soft specks rising slowly. Drawn only while the scene is on screen. */
-function Dust({ on }: { on: boolean }) {
+/** How many sparks fly on a cut, and how fast (px a second). */
+const SPARKS = 70;
+
+/**
+ * Dust in the light: a few dozen soft specks rising slowly. On every cut
+ * (`burst` changes) a shower of sparks flies out from the middle of the film,
+ * white and red, each drawn as a short streak. Drawn only while the scene is on
+ * screen.
+ */
+function Dust({ on, burst }: { on: boolean; burst: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const due = useRef(0);
+
+  useEffect(() => {
+    if (burst) due.current += 1;
+  }, [burst]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -608,6 +462,7 @@ function Dust({ on }: { on: boolean }) {
     let w = 0;
     let h = 0;
     let motes: Mote[] = [];
+    let sparks: Spark[] = [];
     const size = () => {
       w = canvas.clientWidth;
       h = canvas.clientHeight;
@@ -627,12 +482,34 @@ function Dust({ on }: { on: boolean }) {
     size();
     const ro = new ResizeObserver(size);
     ro.observe(canvas);
+    /* A cut that came while the scene was off screen is not played late. */
+    due.current = 0;
 
     let raf = 0;
     let last = performance.now();
     const draw = (now: number) => {
       const dt = Math.min(64, now - last) / 1000;
       last = now;
+      if (due.current > 0) {
+        due.current = 0;
+        const reach = Math.max(w, h);
+        sparks = sparks.concat(
+          Array.from({ length: SPARKS }, () => {
+            const a = Math.random() * Math.PI * 2;
+            const v = reach * (0.35 + Math.random() * 0.9);
+            return {
+              x: w / 2 + (Math.random() - 0.5) * w * 0.08,
+              y: h * 0.47 + (Math.random() - 0.5) * h * 0.06,
+              vx: Math.cos(a) * v,
+              vy: Math.sin(a) * v * 0.62,
+              life: 0.45 + Math.random() * 0.6,
+              age: 0,
+              w: 0.8 + Math.random() * 1.8,
+              red: Math.random() < 0.3,
+            };
+          }),
+        );
+      }
       ctx.clearRect(0, 0, w, h);
       for (const p of motes) {
         p.y -= p.v * dt;
@@ -646,6 +523,25 @@ function Dust({ on }: { on: boolean }) {
         ctx.fillStyle = `rgba(255, 255, 255, ${glow.toFixed(3)})`;
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+      if (sparks.length) {
+        ctx.lineCap = "round";
+        sparks = sparks.filter((p) => {
+          p.age += dt;
+          if (p.age >= p.life) return false;
+          const slow = Math.exp(-2.6 * p.age);
+          const x = p.x + (p.vx * (1 - slow)) / 2.6;
+          const y = p.y + (p.vy * (1 - slow)) / 2.6 + 140 * p.age * p.age;
+          const tail = 0.045 * slow;
+          const fade = 1 - p.age / p.life;
+          ctx.strokeStyle = p.red ? `rgba(255, 40, 40, ${fade.toFixed(3)})` : `rgba(255, 255, 255, ${(fade * 0.95).toFixed(3)})`;
+          ctx.lineWidth = p.w;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - p.vx * tail, y - p.vy * tail);
+          ctx.stroke();
+          return true;
+        });
       }
       raf = requestAnimationFrame(draw);
     };

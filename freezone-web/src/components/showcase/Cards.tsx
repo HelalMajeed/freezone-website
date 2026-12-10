@@ -188,7 +188,6 @@ export function Reels({ catalog }: { catalog: SiteCatalog }) {
       <Backdrop text={t("nowShowing")} />
       <div className={styles.blockHead}>
         <h2 className={styles.blockTitle}>
-          <span className={styles.liveDot} aria-hidden="true" />
           <SplitText text={t("nowShowing")} by="words" />
         </h2>
         <Link href="/products" className={`${styles.pill} ${styles.pillRed}`}>

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "@/i18n/hooks";
 import { filtersQuery, formatMoney, productImage, productName, type SiteCatalog, type SiteProduct } from "@/site/catalog";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/site/contact";
 import { WhatsAppIcon } from "@/site/icons";
-import { Arrow, Backdrop, Magnetic, Marquee, SplitText, Viewfinder, ZMark } from "./parts";
+import { Arrow, Backdrop, Magnetic, Marquee, SplitText, ZMark } from "./parts";
 import { Smoke } from "./Smoke";
 import styles from "./Showcase.module.css";
 
@@ -377,7 +377,6 @@ export function Projects() {
   const clip = useMotionTemplate`circle(${iris}% at 50% 50%)`;
   const zoom = useTransform(scrollYProgress, [0.08, 0.7], [1.45, 1]);
   const drift = useTransform(scrollYProgress, [0, 1], ["-4%", "4%"]);
-  const onScreen = useInView(ref);
 
   return (
     <section ref={ref} id="solutions" className={styles.projects}>
@@ -393,7 +392,6 @@ export function Projects() {
           style={calm ? undefined : { scale: zoom, x: drift }}
         />
         <div className={styles.projectsShade} aria-hidden="true" />
-        <Viewfinder cam="CAM 04" name="SITE" run={onScreen && !calm} className={styles.projectsFinder} />
         <div className={styles.projectsText}>
           <span className={styles.kicker}>{t("projectsEyebrow")}</span>
           <h2 className={styles.projectsTitle}>

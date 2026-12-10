@@ -15,14 +15,14 @@ import styles from "./Showcase.module.css";
  * to the whole page. Nothing waits for the scroll to move it, and every card
  * answers the mouse or the finger.
  *
- *   1. Cinema   — the whole first screen: the six brand films, one at a time, the camera moving over each
+ *   1. Cinema   — the whole first screen: the six brand films, one at a time, with cuts, light and sparks
  *   2. Sections — the six "shop by section" cards with their looping product scenes
  *   3. Reels    — "now showing": every section of the catalogue plays its own products
  *   4. Tapes    — two bands of lettering crossing
  *   5. Logos    — every brand as its logo, in bands that never stop
  *   6. Wall     — product pictures in bands that never stop, and how many there are
  *   7. Aswar    — the Aswar scene, which plays each time it comes on screen
- *   8. Projects — the projects photo as a camera's view
+ *   8. Projects — the projects photo opening like a lens
  *   9. Finale   — red smoke, the Z, the WhatsApp button
  *
  * A red bar and a black bar cross the seam before the dark scenes (Slash), and
