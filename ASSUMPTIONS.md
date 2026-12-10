@@ -320,3 +320,37 @@ Owner linked a motion-design showcase site and asked for the FreeZone website to
   still loading; they now land on the section.
 - **Rollback:** point `src/pages/HomePage.tsx` back at `home-v2/HomeV2`, or revert
   the merge commit — no database or API change is involved.
+
+## A-26 · Home page reworked as a film: full-screen scenes, pictures instead of text (2026-12-10, same branch)
+Owner's verdict on the first pass (A-25): "very ugly" — he wants the animation of
+the current home's banners "or even more", "like a video", a big background like
+the reference, "everything visual" instead of text.
+- **Read as:** keep the scroll-led idea, drop the reading. The hero is the six
+  existing brand films (the motion he likes) on one wide screen in a dark hall that
+  fills the first screen; the rest is full-screen scenes the scroll plays — the Z
+  gate, the sections as posters moving sideways, a moving wall of product photos,
+  brands as logos, the Aswar stage, the projects photo, the closing. Words are down
+  to names, numbers and buttons (the intro paragraph, the quote, the text lists and
+  the slogans block are gone). His own earlier choices are kept: brands as logos,
+  not text; little content on screen.
+- **The films are shown whole, not cropped to fill the screen.** They are 3:1
+  compositions with products out to both edges; filling a 16:10 screen would cut
+  the outer products off. Instead the film runs the full width and its own set,
+  blurred, fills the screen above and below it (and is mirrored under it). On a
+  phone the film is shown larger than the page and the view travels across it.
+- **No new pictures or video could be generated** (both image/video tools connected
+  to this workspace have no credits), so every picture is one the site already
+  had: the films' layers, the four section photos, the projects photo, the
+  catalogue photos and the logo files. Real video backgrounds remain possible later.
+- **Logos:** catalogue brands that have a usable logo file in the repo show it; the
+  others (CMX, Acer, Microsoft, GIGABYTE, Atlantic, Wanglu, Longse) are set in type
+  until a file is added. Grandstream, Epson and PlayStation stay as "ask us" logos, as on
+  the previous home.
+- **An opening curtain** (about a second, once per visit, never with "reduce
+  motion" or on a link to a section) covers the moment the home page's code is
+  arriving. It delays the first picture by that second — accepted for the effect.
+- **The logo's Z was redrawn smooth** for use at screen size (`ZMark.tsx`); the
+  header and footer logo files are unchanged.
+- Still for the owner to confirm before merge: the Aswar dealer line, and the
+  two phrases on the tapes ("Electronics & solutions" — his own wording from the
+  ads — and "Everything tech in one place").
