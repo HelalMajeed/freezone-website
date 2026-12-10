@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { useInView, useReducedMotion } from "framer-motion";
+import { animate, useInView, useReducedMotion } from "framer-motion";
 import { Link } from "@/navigation";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { SECTION_SCENES, type SectionSceneKey } from "@/components/home-v2/generated/sectionScenes";
@@ -15,7 +15,7 @@ import {
   type SiteLocale,
   type SiteProduct,
 } from "@/site/catalog";
-import { Arrow, isRtl, SplitText } from "./parts";
+import { Arrow, Backdrop, isRtl, SplitText } from "./parts";
 import styles from "./Showcase.module.css";
 
 /* ── A card that turns toward the mouse ─────────────────────────────────── */
@@ -36,6 +36,33 @@ function lean(e: ReactPointerEvent<HTMLElement>) {
 function rest(e: ReactPointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty("--ry", "0deg");
   e.currentTarget.style.setProperty("--rx", "0deg");
+}
+
+/* ── How a block of cards opens, and the highlight that walks through it ─── */
+
+/**
+ * The classes that play a card block's opening: until the block is first on
+ * screen its cards wait under a red and a black panel (`blockArmed`); then the
+ * panels wipe off card after card (`blockOn`), each card settles into place,
+ * and from then on a highlight walks from card to card, lifting each in turn
+ * with a red outline and a glint of light — like a playhead running through
+ * the clips. Nothing of this with "reduce motion".
+ */
+function useOpening(ref: React.RefObject<HTMLElement | null>): string {
+  const calm = useReducedMotion();
+  const seen = useInView(ref, { once: true, amount: 0.12 });
+  if (calm) return "";
+  return `${styles.blockArmed} ${seen ? styles.blockOn : ""}`;
+}
+
+/** The panels a card waits under, and the highlight that passes over it (see useOpening). */
+function CardFx() {
+  return (
+    <>
+      <span className={styles.cardTour} aria-hidden="true" />
+      <span className={styles.cardWipe} aria-hidden="true" />
+    </>
+  );
 }
 
 /* ── 2 · The sections, each card a looping clip ─────────────────────────── */
@@ -65,8 +92,11 @@ const SCENE_HTML = Object.fromEntries(Object.entries(SECTION_SCENES).map(([key, 
 
 export function Sections() {
   const t = useTranslations("HomeV2");
+  const ref = useRef<HTMLElement>(null);
+  const opening = useOpening(ref);
   return (
-    <section id="categories" className={styles.block}>
+    <section ref={ref} id="categories" className={`${styles.block} ${opening}`}>
+      <Backdrop text={t("shopBySection")} />
       <div className={styles.blockHead}>
         <h2 className={styles.blockTitle}>
           <SplitText text={t("shopBySection")} by="words" />
@@ -76,13 +106,13 @@ export function Sections() {
           <Arrow />
         </Link>
       </div>
-      <div className={styles.secGrid}>
-        {SECTION_CARDS.map((c) => (
+      <div className={styles.secGrid} style={{ "--n": SECTION_CARDS.length } as CSSProperties}>
+        {SECTION_CARDS.map((c, i) => (
           <Link
             key={c.key}
             href={c.href}
             className={`${styles.vcard} ${c.wide ? styles.vcardWide : ""} fzh-card fzh-c-${c.key}`}
-            style={{ "--loop": `${c.loop}s`, "--wait": `${c.wait}s` } as CSSProperties}
+            style={{ "--loop": `${c.loop}s`, "--wait": `${c.wait}s`, "--i": i } as CSSProperties}
             onPointerMove={lean}
             onPointerLeave={rest}
           >
@@ -102,6 +132,7 @@ export function Sections() {
             <span className={styles.vcardBar} aria-hidden="true">
               <i />
             </span>
+            <CardFx />
           </Link>
         ))}
       </div>
@@ -149,8 +180,12 @@ export function Reels({ catalog }: { catalog: SiteCatalog }) {
     return [...catalog.cats].filter((c) => catalog.products.some((p) => p.cat === c.id)).sort((a, b) => rank(a.id) - rank(b.id));
   }, [catalog]);
 
+  const ref = useRef<HTMLElement>(null);
+  const opening = useOpening(ref);
+
   return (
-    <section className={`${styles.block} ${styles.blockReels}`} aria-label={t("nowShowing")}>
+    <section ref={ref} className={`${styles.block} ${styles.blockReels} ${opening}`} aria-label={t("nowShowing")}>
+      <Backdrop text={t("nowShowing")} />
       <div className={styles.blockHead}>
         <h2 className={styles.blockTitle}>
           <span className={styles.liveDot} aria-hidden="true" />
@@ -161,7 +196,7 @@ export function Reels({ catalog }: { catalog: SiteCatalog }) {
           <Arrow />
         </Link>
       </div>
-      <div className={styles.reelGrid}>
+      <div className={styles.reelGrid} style={{ "--n": cats.length } as CSSProperties}>
         {cats.map((c, i) => (
           <ReelCard key={c.id} catalog={catalog} cat={c.id} index={i} />
         ))}
@@ -185,7 +220,9 @@ function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; 
   const onScreen = useInView(ref, { amount: 0.3 });
   const products = useMemo(() => reelProducts(catalog, cat), [catalog, cat]);
   const count = useMemo(() => catalog.products.filter((p) => p.cat === cat).length, [catalog, cat]);
-  const [at, setAt] = useState(0);
+  /** The product on screen, and the one it replaced (-1 before the first change). */
+  const [view, setView] = useState({ at: 0, from: -1 });
+  const at = view.at;
   const [held, setHeld] = useState(false);
   const started = useRef(false);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -197,20 +234,26 @@ function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; 
     if (!playing) return;
     const wait = REEL_MS + (started.current ? 0 : index * REEL_STAGGER_MS);
     started.current = true;
-    const id = window.setTimeout(() => setAt((v) => (v + 1) % products.length), wait);
+    const id = window.setTimeout(() => setView((v) => ({ at: (v.at + 1) % products.length, from: v.at })), wait);
     return () => window.clearTimeout(id);
   }, [playing, at, index, products.length]);
 
-  const step = (by: 1 | -1) => setAt((v) => (v + by + products.length) % products.length);
+  const step = (by: 1 | -1) => setView((v) => ({ at: (v.at + by + products.length) % products.length, from: v.at }));
+  const jump = (k: number) => setView((v) => (k === v.at ? v : { at: k, from: v.at }));
   const product = products[at];
   if (!product) return null;
   const section = catalog.cats.find((c) => c.id === cat);
   const name = productName(product, locale);
+  const before = view.from >= 0 ? products[view.from] : undefined;
+  /** Each change is a different cut, like the films at the top; the cards are offset so neighbours differ. */
+  const cut = CUTS[(index + at) % CUTS.length];
 
   return (
     <div
       ref={ref}
       className={`${styles.pcard} ${playing ? styles.pcardPlaying : ""}`}
+      /* Its place in the line: when its panels wipe off and when the highlight reaches it. */
+      style={{ "--i": index } as CSSProperties}
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") setHeld(true);
       }}
@@ -261,10 +304,12 @@ function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; 
         {/* Re-keyed with the product, so its arrival plays again each time. */}
         <span key={`ring-${product.id}`} className={styles.pcardRing} aria-hidden="true" />
         <span className={styles.pcardLine} aria-hidden="true" />
+        {/* The cut: a black and a red bar crossing the stage as the product changes. */}
+        {before ? <span key={`cut-${product.id}-${view.from}`} className={styles.pcardCut} aria-hidden="true" /> : null}
         <Link
           key={product.id}
           href={`/product/${product.id}`}
-          className={styles.pcardSlide}
+          className={`${styles.pcardSlide} ${cut}`}
           aria-label={tSite("viewProduct", { name })}
           draggable={false}
           onClick={(e) => {
@@ -283,7 +328,7 @@ function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; 
               {productKind(product, locale)}
             </span>
             <span className={styles.pcardPrice} dir="ltr">
-              {formatMoney(product.price)} <small>{tSite("currency")}</small>
+              <RollPrice from={before?.price ?? product.price} to={product.price} /> <small>{tSite("currency")}</small>
             </span>
           </span>
         </Link>
@@ -308,13 +353,47 @@ function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; 
             className={`${styles.pcardMarkBtn} ${k === at ? styles.pcardMarkOn : ""} ${k < at ? styles.pcardMarkDone : ""}`}
             aria-label={t("showItem", { n: k + 1, total: products.length })}
             aria-current={k === at ? "true" : undefined}
-            onClick={() => setAt(k)}
+            onClick={() => jump(k)}
           >
             <i key={k === at ? `on-${at}-${playing}` : "off"} />
           </button>
         ))}
       </div>
       <span className={styles.cardShine} aria-hidden="true" />
+      <CardFx />
     </div>
   );
+}
+
+/** The four ways a new product arrives (Showcase.module.css: .pcutSlide … .pcutFlip). */
+const CUTS: readonly string[] = [styles.pcutSlide ?? "", styles.pcutZoom ?? "", styles.pcutPop ?? "", styles.pcutFlip ?? ""];
+
+/**
+ * A price that rolls from the last product's price to this one's, like a
+ * counter. The exact price is in the page from the start; the roll only plays
+ * over it. It changes the text node React made, so React's own updates still
+ * find it.
+ */
+function RollPrice({ from, to }: { from: number; to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const calm = useReducedMotion();
+  useEffect(() => {
+    const node = ref.current?.firstChild;
+    if (!node || calm || from === to) return;
+    const run = animate(from, to, {
+      duration: 0.9,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => {
+        node.nodeValue = formatMoney(Math.round(v / 250) * 250);
+      },
+      onComplete: () => {
+        node.nodeValue = formatMoney(to);
+      },
+    });
+    return () => {
+      run.stop();
+      node.nodeValue = formatMoney(to);
+    };
+  }, [from, to, calm]);
+  return <span ref={ref}>{formatMoney(to)}</span>;
 }

@@ -424,3 +424,22 @@ are moving like a video."
   catalogue's selling prices.
 - Still for the owner to confirm before merge: the Aswar dealer line and the two
   tape phrases (unchanged).
+
+## A-29 · Home page: the new card blocks animated throughout (2026-12-10, same branch)
+Owner, on A-28: "for the new sections you have added animate everything and make it
+moving like a video."
+- **Read as:** the "Shop by section" and "Now showing" blocks (and the brands block
+  beside them) should never sit still, and should open like a video rather than
+  simply be there.
+- **Opening:** each block plays once when it first comes on screen — red then
+  black panels wipe off its cards one after another (the cut of the hero films),
+  the cards settling into place.
+- **Always moving:** a highlight walks from card to card (lift, red outline, a
+  glint of light) like a playhead; behind each heading the block's title drifts by
+  in big outlined letters; the brand count counts up.
+- **Product reels:** every product change is a cut (black and red bars), the new
+  product arrives one of four ways in turn, and the price rolls to the new price.
+- **Interaction kept first:** with the mouse on the cards the walking highlight
+  steps aside, and a reel waits while it is pointed at. A section jumped past by a
+  link opens when the visitor scrolls back to it.
+- With "reduce motion" none of this plays: cards simply in place.

@@ -1,8 +1,10 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { m, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useVelocity } from "framer-motion";
 import styles from "./Showcase.module.css";
 
-export { ZMark } from "./ZMark";
+import { ZMark } from "./ZMark";
+
+export { ZMark };
 
 /** True when the page reads right to left (Arabic). Read at call time, in handlers and effects. */
 export function isRtl(): boolean {
@@ -221,6 +223,26 @@ export function Viewfinder({ cam, name, run, className = "" }: { cam: string; na
         {cam}
         {name ? <b>{name}</b> : null}
       </span>
+    </div>
+  );
+}
+
+/**
+ * Big outlined lettering drifting slowly behind a block's heading — the
+ * block's own title, again and again, with the logo's Z between. Decoration
+ * only: hidden from assistive tech and from the pointer.
+ */
+export function Backdrop({ text }: { text: string }) {
+  return (
+    <div className={styles.backdrop} aria-hidden="true">
+      <Marquee speed={-26} rowClassName={styles.backdropRow}>
+        {[0, 1, 2].map((k) => (
+          <Fragment key={k}>
+            <span>{text}</span>
+            <ZMark className={styles.backdropZ} />
+          </Fragment>
+        ))}
+      </Marquee>
     </div>
   );
 }

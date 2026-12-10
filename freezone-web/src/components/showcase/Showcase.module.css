@@ -935,11 +935,46 @@
 }
 
 .blockHead {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: clamp(18px, 2.6cqw, 40px);
+}
+
+/* Big outlined lettering drifting behind a block's heading (parts.tsx › Backdrop). */
+.backdrop {
+  position: absolute;
+  z-index: 0;
+  top: clamp(6px, 1.4cqw, 26px);
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.backdropRow {
+  --gap: 0.32em;
+  font-size: clamp(84px, 14cqw, 240px);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1.5px #e2e0dd;
+}
+
+:global(html[dir="rtl"]) .backdropRow {
+  letter-spacing: 0;
+}
+
+.backdropZ {
+  flex: none;
+  width: 0.5em;
+  height: auto;
+  color: #f0eeeb;
 }
 
 .root .blockTitle {
@@ -980,6 +1015,8 @@
 
 /* The six section cards: the grid and the card of the previous home, larger. */
 .secGrid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: clamp(176px, 25cqw, 372px);
@@ -1127,8 +1164,112 @@
   }
 }
 
+/* ── The opening and the walking highlight of a card block (Cards.tsx › useOpening) ── */
+
+/* A red and a black panel over each card; off to the side unless the block is armed. */
+.cardWipe {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.cardWipe::before,
+.cardWipe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--dir) * 102%));
+}
+
+.cardWipe::before {
+  background: var(--ink);
+}
+
+.cardWipe::after {
+  background: var(--red);
+}
+
+/* Waiting for the block to come on screen: the cards are covered, a little small. */
+.blockArmed .cardWipe::before,
+.blockArmed .cardWipe::after {
+  transform: none;
+}
+
+.blockArmed .vcard,
+.blockArmed .pcard {
+  scale: 0.9;
+}
+
+/* On screen: the panels wipe off card after card — red first, then black — and each
+   card settles into place; then the highlight starts walking from card to card. */
+.blockArmed.blockOn .cardWipe::after {
+  animation: fzWipeOff 0.8s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i, 0) * 0.09s + 0.05s) both;
+}
+
+.blockArmed.blockOn .cardWipe::before {
+  animation: fzWipeOff 0.8s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i, 0) * 0.09s + 0.22s) both;
+}
+
+.blockArmed.blockOn .vcard,
+.blockArmed.blockOn .pcard {
+  animation:
+    fzCardIn 1.1s var(--ease) calc(var(--i, 0) * 0.09s + 0.2s) both,
+    fzTourLift calc(var(--n, 6) * 2.4s) linear calc(var(--i, 0) * 2.4s + 2.2s) infinite both;
+}
+
+/* The highlight: a red outline, and a glint of light crossing the card. */
+.cardTour {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px var(--red),
+    inset 0 -60px 60px -40px rgba(201, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cardTour::after {
+  content: "";
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 25%;
+  width: 50%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.62) 50%, rgba(255, 255, 255, 0));
+  transform: translateX(calc(var(--dir) * -160%)) skewX(-14deg);
+}
+
+.blockArmed.blockOn .cardTour {
+  animation: fzTour calc(var(--n, 6) * 2.4s) linear calc(var(--i, 0) * 2.4s + 2.2s) infinite both;
+}
+
+.blockArmed.blockOn .cardTour::after {
+  animation: fzGlint calc(var(--n, 6) * 2.4s) linear calc(var(--i, 0) * 2.4s + 2.2s) infinite both;
+}
+
+/* With a mouse on the cards, the visitor leads: the walking highlight steps aside. */
+@media (hover: hover) {
+  .blockArmed.blockOn .secGrid:hover .vcard,
+  .blockArmed.blockOn .reelGrid:hover .pcard {
+    animation: fzCardIn 1.1s var(--ease) calc(var(--i, 0) * 0.09s + 0.2s) both;
+  }
+
+  .secGrid:hover .cardTour,
+  .reelGrid:hover .cardTour {
+    visibility: hidden;
+  }
+}
+
 /* The product reels: one card for every section of the catalogue. */
 .reelGrid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(10px, 1.4cqw, 20px);
@@ -1253,6 +1394,38 @@
   animation: fzScan 2.6s linear infinite;
 }
 
+/* The cut between two products: a black and a red bar crossing the stage, the way
+   reading goes (the stage is a size container: cqw is its width). */
+.pcardCut {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pcardCut::before,
+.pcardCut::after {
+  content: "";
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  left: 0;
+  width: 30cqw;
+  transform: translateX(calc(35cqw - var(--dir) * 95cqw)) skewX(-14deg);
+  animation: fzCutBar 0.75s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+.pcardCut::before {
+  background: var(--ink);
+}
+
+.pcardCut::after {
+  width: 16cqw;
+  background: var(--red);
+  animation-delay: 0.08s;
+}
+
 .pcardSlide {
   position: absolute;
   inset: 0;
@@ -1288,6 +1461,31 @@
 
 .pcardSlide:hover .pcardPic img {
   scale: 1.06;
+}
+
+/* The four ways a new product arrives, in turn (Cards.tsx › CUTS); each then floats. */
+.root .pcutSlide .pcardPic img {
+  animation:
+    fzInSlide 0.85s var(--ease) 0.12s both,
+    fzFloat 5s ease-in-out 0.97s infinite;
+}
+
+.root .pcutZoom .pcardPic img {
+  animation:
+    fzInZoom 0.9s var(--ease) 0.12s both,
+    fzFloat 5s ease-in-out 1.02s infinite;
+}
+
+.root .pcutPop .pcardPic img {
+  animation:
+    fzPop 0.75s var(--ease) 0.12s both,
+    fzFloat 5s ease-in-out 0.87s infinite;
+}
+
+.root .pcutFlip .pcardPic img {
+  animation:
+    fzInFlip 0.9s var(--ease) 0.12s both,
+    fzFloat 5s ease-in-out 1.02s infinite;
 }
 
 .pcardText {
@@ -1724,9 +1922,20 @@
 /* ── 5 · Brands, as logos ────────────────────────────────────────────────── */
 
 .logos {
+  position: relative;
   padding: clamp(60px, 8.5cqw, 140px) 0 clamp(60px, 8.5cqw, 140px);
   background: #ffffff;
   overflow: hidden;
+}
+
+.logos .backdrop {
+  top: clamp(30px, 4.6cqw, 80px);
+}
+
+.logosHead,
+.logoBand {
+  position: relative;
+  z-index: 1;
 }
 
 .logosHead {
@@ -2030,8 +2239,7 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(10, 10, 10, 0.1) 20%, rgba(10, 10, 10, 0.82)),
-    linear-gradient(90deg, rgba(10, 10, 10, 0.7), rgba(10, 10, 10, 0) 66%);
+    linear-gradient(180deg, rgba(10, 10, 10, 0.1) 20%, rgba(10, 10, 10, 0.82)), linear-gradient(90deg, rgba(10, 10, 10, 0.7), rgba(10, 10, 10, 0) 66%);
 }
 
 :global(html[dir="rtl"]) .projectsShade {
@@ -2345,6 +2553,113 @@
   }
 }
 
+@keyframes fzWipeOff {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(calc(var(--dir) * 102%));
+  }
+}
+
+@keyframes fzCardIn {
+  from {
+    scale: 0.9;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+/* One card's turn of the walking highlight: on for about a tenth of the round. */
+@keyframes fzTour {
+  0% {
+    opacity: 0;
+  }
+  2%,
+  10% {
+    opacity: 1;
+  }
+  14%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fzTourLift {
+  0% {
+    translate: 0 0;
+  }
+  2%,
+  10% {
+    translate: 0 -10px;
+  }
+  14%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes fzGlint {
+  0% {
+    transform: translateX(calc(var(--dir) * -160%)) skewX(-14deg);
+  }
+  11%,
+  100% {
+    transform: translateX(calc(var(--dir) * 160%)) skewX(-14deg);
+  }
+}
+
+/* From fully off one side to fully off the other — far enough that the slanted ends clear the edge too. */
+@keyframes fzCutBar {
+  from {
+    transform: translateX(calc(35cqw - var(--dir) * 95cqw)) skewX(-14deg);
+  }
+  to {
+    transform: translateX(calc(35cqw + var(--dir) * 95cqw)) skewX(-14deg);
+  }
+}
+
+@keyframes fzInSlide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir) * -45%)) skewX(-12deg);
+    filter: blur(10px);
+  }
+  60% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes fzInZoom {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+    filter: blur(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes fzInFlip {
+  from {
+    opacity: 0;
+    transform: perspective(700px) rotateY(calc(var(--dir) * -75deg)) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes fzLive {
   0% {
     box-shadow: 0 0 0 0 rgba(201, 0, 0, 0.55);
@@ -2490,6 +2805,10 @@
   .finderRec i,
   .tapeGo::before,
   .liveDot,
+  .cardTour,
+  .cardTour::after,
+  .pcardCut::before,
+  .pcardCut::after,
   .vcardBar i,
   .pcardZ,
   .pcardRing,

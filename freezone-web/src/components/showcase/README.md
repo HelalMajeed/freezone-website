@@ -49,6 +49,17 @@ The four ids are the ones the header and footer link to — keep them.
   from between the photo and the stage, or the white box comes back.
 - A reel's products: `PICKS` where the owner chose them, else five spread evenly
   across the section. A section added to the catalogue gets a reel by itself.
+- **How the two card blocks play** (A-29): each opens when it first comes on screen —
+  a red and then a black panel wipe off card after card while the cards settle into
+  place (`useOpening`: `blockArmed` covers, `blockOn` plays). Then a highlight walks
+  from card to card for as long as the page is open, lifting each in turn with a red
+  outline and a glint of light (`.cardTour`; each card's place is `--i`, the number of
+  cards `--n`); a mouse on the cards takes over from it. In a product reel every
+  change is a cut — a black and a red bar cross the stage and the new product arrives
+  one of four ways in turn (`CUTS`: slide, zoom, pop, flip) — and the price rolls from
+  the last one to the new one (`RollPrice`). Behind each block's heading, its own title
+  drifts by in big outlined letters (`parts.tsx › Backdrop`; also behind "Brands",
+  whose number counts up).
 
 ## Building blocks (`parts.tsx`, `ZMark.tsx`)
 

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "@/i18n/hooks";
 import { filtersQuery, formatMoney, productImage, productName, type SiteCatalog, type SiteProduct } from "@/site/catalog";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/site/contact";
 import { WhatsAppIcon } from "@/site/icons";
-import { Arrow, Magnetic, Marquee, SplitText, Viewfinder, ZMark } from "./parts";
+import { Arrow, Backdrop, Magnetic, Marquee, SplitText, Viewfinder, ZMark } from "./parts";
 import { Smoke } from "./Smoke";
 import styles from "./Showcase.module.css";
 
@@ -222,12 +222,13 @@ export function Logos({ catalog }: { catalog: SiteCatalog }) {
 
   return (
     <section id="brands" className={styles.logos} aria-label={t("brandsTitle")}>
+      <Backdrop text={t("brandsTitle")} />
       <div className={styles.logosHead}>
         <h2 className={styles.logosTitle}>
           <SplitText text={t("brandsTitle")} by="words" />
         </h2>
         <span className={styles.logosCount} aria-hidden="true">
-          {String(count).padStart(2, "0")}
+          <CountUp to={count} />
         </span>
       </div>
       {rows.map((row, r) => (
