@@ -13,7 +13,7 @@ changes by editing the files below and deploying, **not** from the admin panel.
 |---|---|
 | Shell — locale, `<html lang/dir>`, analytics page views, links to home sections, the layer for panels over the page | `SiteLayout.tsx`, `layer.tsx` |
 | Eased wheel scrolling (Lenis; mouse or trackpad only) and the one helper every programmatic scroll goes through | `SmoothScroll.tsx`, `smooth.ts` |
-| Header (stays on screen; sections and brands panels, language switch, search, favourites, cart). White everywhere except the home page, where it is dark with the white logo — see `components/showcase/README.md` › "The header on this page" | `SiteHeader.tsx` |
+| Header (stays on screen; sections and brands panels, language switch, search, favourites, cart). White, except at the very top of the home page, where it lies clear over the opening scene with the white logo — see `components/showcase/README.md` › "The header on this page" | `SiteHeader.tsx` |
 | Phone menu (slides in from the side) | `SiteMenu.tsx` |
 | Search panel — results while typing, from any page (`/` opens it) | `SearchPanel.tsx` |
 | Footer (address, WhatsApp, shop and help links, Instagram) | `SiteFooter.tsx` |

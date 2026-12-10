@@ -1179,7 +1179,6 @@
     "payMaster": "Mastercard"
   },
   "Showcase": {
-    "sectionsTitle": "Sections",
     "wallLabel": "Products from the store",
     "wallUnit": "products",
     "browse": "Browse the products",
@@ -1194,6 +1193,10 @@
     "ctaWhatsApp": "Message us on WhatsApp",
     "ctaContact": "Contact page",
     "play": "Play the film",
-    "stop": "Stop"
+    "stop": "Stop",
+    "nowShowing": "Now showing",
+    "showPrev": "Previous product",
+    "showNext": "Next product",
+    "showItem": "Product {{n}} of {{total}}"
   }
 }

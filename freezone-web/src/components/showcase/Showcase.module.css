@@ -1,12 +1,13 @@
 /* The home page (Showcase.tsx and the files beside it). It lives inside the
-   storefront's `.frame`, so `cqw` is 1% of the page width — except inside a
-   section poster (.poster), which is a size container of its own.
+   storefront's `.frame`, so `cqw` is 1% of the page width — except on the stage
+   of a product reel card (.pcardStage), which is a size container of its own.
 
    FreeZone identity only: white, black #0a0a0a, red #c90000, the logo's Z.
-   Movement tied to the scroll position or the mouse is set from the components
-   (framer-motion); everything that simply runs is here. An element that framer
-   moves gets no `transform` in this file (it would be overwritten) — it is
-   placed with `translate` or margins instead. */
+   Movement tied to the mouse or the scroll position is set from the components
+   (framer-motion); everything that simply plays is here or in the generated
+   home-v2/generated/homeMotion.css. An element that framer moves gets no
+   `transform` in this file (it would be overwritten) — it is placed with
+   `translate` or margins instead. */
 
 .root {
   --pad: clamp(16px, 4cqw, 56px);
@@ -260,7 +261,6 @@
 
 /* Film grain over the dark scenes. */
 .cine::after,
-.reelStage::after,
 .wall::after,
 .aswarStage::after {
   content: "";
@@ -919,555 +919,548 @@
   animation-play-state: paused;
 }
 
-/* ── 2 · The Z gate and the reel of sections ─────────────────────────────── */
+/* ── 2 · Cards that play (Cards.tsx) ─────────────────────────────────────── */
 
-.reel {
+/* A block of cards on the white page: a heading line, then the cards. */
+.block {
+  /* Above the opening scene, which is still sliding away underneath as this arrives. */
   position: relative;
-  /* One screen, plus the scrolling the gate and the reel take (set from Reel.tsx). */
-  height: calc(var(--screen) + var(--reel-run, 2600px));
-  background: #08080a;
+  z-index: 1;
+  padding: clamp(40px, 6cqw, 96px) var(--pad) clamp(28px, 4cqw, 64px);
+  background: #ffffff;
 }
 
-.reelStage {
-  position: sticky;
-  top: var(--bar);
-  height: var(--screen);
-  min-height: 420px;
+.blockReels {
+  padding-top: clamp(12px, 2cqw, 32px);
+}
+
+.blockHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(18px, 2.6cqw, 40px);
+}
+
+.root .blockTitle {
+  margin: 0;
   display: flex;
   align-items: center;
-  overflow: hidden;
-  isolation: isolate;
-  /* A dark gallery: the posters are the lit things in it. */
-  background: #08080a;
+  gap: 0.3em;
+  font-size: clamp(30px, 5.4cqw, 84px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 
-/* Two soft lights, one red and one cold white, wandering over the stage behind the posters. */
-.reelStage::before {
-  content: "";
-  position: absolute;
-  inset: -30%;
-  z-index: -1;
-  background:
-    radial-gradient(circle at 30% 40%, rgba(201, 0, 0, 0.5), rgba(201, 0, 0, 0) 36%),
-    radial-gradient(circle at 74% 64%, rgba(120, 150, 255, 0.16), rgba(120, 150, 255, 0) 38%);
-  animation: fzWander 16s ease-in-out infinite alternate;
-  pointer-events: none;
+:global(html[dir="rtl"]) .root .blockTitle {
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
-.reelTrack {
-  /* Width and height of a poster. */
-  --pw: min(66cqw, 1060px);
-  /* About 3:2 on a wide screen; on an upright one (a tablet held tall) the
-     poster grows upward instead and its pictures use their upright layout. */
-  --ph: min(calc(var(--screen) - 120px), max(calc(var(--pw) * 0.72), 62svh));
+/* The red light of something being shown right now. */
+.liveDot {
   flex: none;
-  display: flex;
-  align-items: stretch;
-  gap: clamp(12px, 1.6cqw, 26px);
-  width: max-content;
-  height: var(--ph);
-  padding-inline: var(--pad);
-  will-change: transform;
+  width: 0.26em;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 0 rgba(201, 0, 0, 0.5);
+  animation: fzLive 1.6s ease-out infinite;
 }
 
-@container (max-width: 700px) {
-  .reelTrack {
-    --pw: 84cqw;
-    --ph: min(calc(var(--screen) - 110px), 540px);
+.pillInk {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.root a.pillInk {
+  color: #ffffff;
+}
+
+/* The six section cards: the grid and the card of the previous home, larger. */
+.secGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: clamp(176px, 25cqw, 372px);
+  gap: clamp(10px, 1.4cqw, 20px);
+}
+
+@container (max-width: 880px) {
+  .secGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: clamp(168px, 47cqw, 330px);
   }
 }
 
-/* The card the reel starts with: how many sections, and which way to go. */
-.lead {
+/* The ground every playing card stands on (the previous home's card). */
+.vcard,
+.pcard {
   position: relative;
-  flex: none;
-  width: min(34cqw, 430px);
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(18px, 2.4cqw, 34px);
-  border-radius: 28px;
-  background: var(--red);
-  color: #ffffff;
+  border-radius: 20px;
+  background:
+    linear-gradient(0deg, #d2d1cf 0%, #dcdbd9 9%, rgba(226, 225, 223, 0.6) 18%, rgba(226, 225, 223, 0) 26%),
+    radial-gradient(60% 44% at 50% 50%, #ffffff 0%, rgba(255, 255, 255, 0) 100%), linear-gradient(180deg, #f5f5f4 0%, #f5f5f4 34%, #e7e6e4 74%);
   overflow: hidden;
-  opacity: 0;
-  transform: translateY(50px) scale(0.92);
+  /* The card leans toward the mouse (--rx/--ry are set in Cards.tsx). */
+  transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition:
-    opacity 0.6s ease,
-    transform 1s var(--ease);
+    transform 0.6s var(--ease),
+    box-shadow 0.5s var(--ease),
+    opacity 0.35s ease,
+    filter 0.35s ease;
 }
 
-.reelOpen .lead {
-  opacity: 1;
-  transform: none;
+.vcard {
+  padding: clamp(16px, 1.7cqw, 24px);
 }
 
-.leadNo {
-  font-size: clamp(84px, 14cqw, 230px);
-  line-height: 0.8;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
+.root a.vcard,
+.root a.pcardHead,
+.root a.pcardSlide {
+  color: var(--ink);
 }
 
-.root .leadTitle {
-  margin: 0;
-  max-width: 70%;
-  font-size: clamp(28px, 4.2cqw, 66px);
-  line-height: 1.08;
-  font-weight: 800;
+.vcardWide {
+  grid-column: span 2;
 }
 
-:global(html[dir="rtl"]) .root .leadTitle {
+.vcardHead {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.vcardTitle {
+  display: block;
+  font-size: clamp(16px, 1.7cqw, 25px);
   line-height: 1.3;
+  font-weight: 800;
 }
 
-.leadArrow {
-  position: absolute;
-  inset-inline-end: clamp(16px, 2cqw, 28px);
-  bottom: clamp(16px, 2cqw, 28px);
-  width: clamp(48px, 5cqw, 72px);
+.vcardMark {
+  display: block;
+  width: 28px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: var(--red);
+}
+
+.vcardArrow {
+  width: clamp(34px, 2.8cqw, 42px);
   aspect-ratio: 1 / 1;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid var(--ink);
   border-radius: 50%;
-  background: #ffffff;
-  color: var(--red);
-  animation: fzNudge 1.5s ease-in-out infinite;
+  background: var(--ink);
+  color: #ffffff;
 }
 
-@container (max-width: 700px) {
-  .lead {
-    width: 62cqw;
-  }
+/* The generated scene is the card's own flex child (its markup brings its box). */
+.vcardScene {
+  display: contents;
 }
 
-/* A poster: a size container, so everything inside is measured from it. */
-.poster {
-  position: relative;
-  flex: none;
-  width: var(--pw);
-  container-type: size;
-}
-
-.posterLink {
+/* A soft light on the card where the mouse is. */
+.cardShine {
   position: absolute;
   inset: 0;
-  display: block;
-  border-radius: 28px;
-  background: #101012;
-  overflow: hidden;
-  isolation: isolate;
-  /* A hairline of light round each poster, so the dark ones stand off the dark stage. */
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
-  /* The poster leans toward the mouse (--rx/--ry are set in Reel.tsx). */
-  transform: perspective(1500px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition:
-    transform 0.6s var(--ease),
-    box-shadow 0.6s var(--ease);
-}
-
-/* A soft light on the poster where the mouse is. */
-.posterShine {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 44%);
+  z-index: 3;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 42%);
   mix-blend-mode: soft-light;
   opacity: 0;
   transition: opacity 0.4s ease;
   pointer-events: none;
 }
 
+/* How far through its loop the clip is (the lengths are each scene's own, set in Cards.tsx). */
+.vcardBar {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(10, 10, 10, 0.08);
+}
+
+.vcardBar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+  transform-origin: left center;
+  animation: fzcFill var(--loop, 6s) linear var(--wait, 0s) infinite both;
+}
+
+:global(html[dir="rtl"]) .vcardBar i {
+  transform-origin: right center;
+}
+
 @media (hover: hover) {
-  .poster:hover .posterLink {
+  .vcard:hover,
+  .pcard:hover {
     box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.22),
-      0 40px 90px -30px rgba(201, 0, 0, 0.6);
+      0 0 0 2px var(--red),
+      0 34px 60px -34px rgba(10, 10, 10, 0.5);
   }
 
-  .poster:hover .posterShine {
+  .vcard:hover .cardShine,
+  .pcard:hover .cardShine {
     opacity: 1;
   }
-}
 
-.root a.posterLink {
-  color: #ffffff;
-}
-
-.tone_light .posterLink,
-.tone_photo .posterLink {
-  background: #e9e9e7;
-}
-
-.tone_red .posterLink {
-  background: var(--red);
-}
-
-.tone_ink .posterLink {
-  background: #0a0a0a;
-}
-
-/* The picture that fills a poster — wider than the poster, and shifted against
-   it as the reel moves, so it seems to sit behind a window. */
-.posterBg {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -8%;
-  right: -8%;
-  transform: translateX(calc((var(--p, 0) * var(--n1, 7) - var(--i)) * var(--dir) * -6%));
-}
-
-.root .posterBg img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
-  /* Never quite still: a slow push in and out, like a held camera shot. */
-  animation: fzKen 17s ease-in-out infinite alternate;
-  transition: scale 1.4s var(--ease);
-}
-
-.tone_dark .posterBg::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0) 58%);
-}
-
-/* A poster without a picture: a plain ground, the logo's Z large behind, and a
-   dashed ring turning where the products stand. */
-.posterGround {
-  position: absolute;
-  inset: 0;
-  background:
-    url("/home-v2/sections/z.webp") no-repeat calc(50% + 34cqw * var(--dir)) 50% / auto 118%,
-    radial-gradient(circle at 62% 42%, #ffffff, #e3e3e1 72%);
-}
-
-.tone_red .posterGround {
-  background: radial-gradient(circle at 60% 44%, #e31616, #a50000 78%);
-}
-
-.tone_ink .posterGround {
-  background: radial-gradient(circle at 60% 44%, #3a0b0b, #0a0a0a 70%);
-}
-
-.posterGround::after {
-  content: "";
-  position: absolute;
-  top: 46%;
-  left: 50%;
-  width: 62cqh;
-  aspect-ratio: 1 / 1;
-  translate: calc(-50% + 12cqw * var(--dir)) -50%;
-  border: 2px dashed rgba(201, 0, 0, 0.55);
-  border-radius: 50%;
-  animation: fzSpin 46s linear infinite;
-}
-
-.tone_red .posterGround::after,
-.tone_ink .posterGround::after {
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-/* One picture on a poster. Placed with `translate` (its own position, plus the
-   shift against the poster); `transform` is left for the entrance. */
-.art {
-  position: absolute;
-  inset-inline-start: var(--x);
-  top: var(--y);
-  width: calc(var(--s) * 1cqw);
-  translate: calc(-50% * var(--dir) + (var(--p, 0) * var(--n1, 7) - var(--i)) * var(--dir) * var(--depth) * -0.6cqw) -50%;
-  opacity: 0;
-  transform: scale(0.5) rotate(-10deg);
-  transition:
-    opacity 0.45s ease,
-    transform 0.95s cubic-bezier(0.3, 1.45, 0.5, 1);
-  transition-delay: calc(var(--k) * 120ms + 150ms);
-}
-
-@container (orientation: portrait) {
-  .art {
-    inset-inline-start: var(--tx);
-    top: var(--ty);
-    width: calc(var(--ts) * 1cqw);
+  /* The card under the mouse has the floor: the others step back. */
+  .secGrid:has(.vcard:hover) .vcard:not(:hover),
+  .reelGrid:has(.pcard:hover) .pcard:not(:hover) {
+    opacity: 0.5;
+    filter: saturate(0.35);
   }
 }
 
-.reelOpen .posterOn .art {
-  opacity: 1;
-  transform: none;
+/* The product reels: one card for every section of the catalogue. */
+.reelGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.4cqw, 20px);
 }
 
-.artIn {
+@container (max-width: 1000px) {
+  .reelGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pcard {
+  height: clamp(300px, 33cqw, 500px);
+}
+
+@container (max-width: 1000px) {
+  .pcard {
+    height: clamp(336px, 90cqw, 560px);
+  }
+
+  /* Two narrow cards side by side: a little less of the stage goes to the photo, so the words fit. */
+  .pcardStage {
+    --pic: 64cqh;
+  }
+}
+
+.pcardHead {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: clamp(14px, 1.5cqw, 22px) clamp(14px, 1.5cqw, 22px) 0;
+}
+
+.pcardCount {
   display: block;
-  animation: fzFloat 6.5s ease-in-out infinite;
-  animation-delay: calc(var(--k) * -2.1s);
+  margin-top: 4px;
+  color: #57534e;
+  font-size: 13px;
+  font-weight: 500;
 }
 
-.root .artIn img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 2.4cqh 2.2cqh rgba(0, 0, 0, 0.36));
+.pcardHead .vcardArrow {
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.4s var(--ease);
 }
 
-/* A catalogue photo on a light poster: its white takes the poster's colour. */
-.artBlend {
+.pcardHead:hover .vcardArrow {
+  background: var(--red);
+  border-color: var(--red);
+  transform: scale(1.1);
+}
+
+/* Where the product stands. A sideways swipe steps; up and down still scrolls the page. */
+.pcardStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  touch-action: pan-y;
+  /* How much of the stage's height the photo takes; the words get the rest. */
+  --pic: 70cqh;
+  /* The catalogue's photos stand on white. Everything on the stage is laid
+     onto the card multiplied, so that white takes the card's own colour (the
+     photo is multiplied too, so the Z and the ring show through it). */
   mix-blend-mode: multiply;
 }
 
-.root .artBlend img,
-.root .artTile img {
-  filter: none;
-}
-
-/* A catalogue photo as a white card. */
-.artTile .artIn {
-  box-sizing: border-box;
-  padding: 9%;
-  border-radius: 12%;
-  background: #ffffff;
-  box-shadow: 0 3cqh 5cqh -1.6cqh rgba(0, 0, 0, 0.55);
-  rotate: var(--tilt);
-}
-
-/* The label: all the words a poster carries. */
-.posterLabel {
+/* The logo's Z, large and faint behind the product, drifting a little. */
+.pcardZ {
   position: absolute;
-  inset-inline-start: 18px;
-  bottom: 18px;
-  max-width: calc(100% - 36px);
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding-block: 12px;
-  padding-inline: 22px 12px;
-  border-radius: 24px;
-  background: #ffffff;
-  color: var(--ink);
-  box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.5);
-  transform: translateY(160%);
-  transition: transform 0.9s var(--ease) 0.2s;
+  top: -18%;
+  bottom: 12%;
+  inset-inline-end: -6%;
+  aspect-ratio: 520 / 600;
+  background: url("/home-v2/sections/z.webp") center / contain no-repeat;
+  animation: fzDrift 9s ease-in-out infinite alternate;
+  pointer-events: none;
 }
 
-.reelOpen .posterOn .posterLabel {
-  transform: none;
+/* A dashed ring behind the product: it opens with every new product and keeps turning. */
+.pcardRing {
+  position: absolute;
+  top: calc(var(--pic) * 0.53);
+  left: 50%;
+  height: calc(var(--pic) * 0.88);
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  border: 2px dashed rgba(201, 0, 0, 0.55);
+  border-radius: 50%;
+  animation:
+    fzRingIn 0.9s var(--ease) both,
+    fzSpin 40s linear infinite;
+  pointer-events: none;
 }
 
-.posterText {
-  min-width: 0;
+/* The red line the product stands on, a light running along it. */
+.pcardLine {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: var(--pic);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(201, 0, 0, 0), var(--red) 14%, var(--red) 86%, rgba(201, 0, 0, 0));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pcardLine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #ffffff, rgba(255, 255, 255, 0));
+  animation: fzScan 2.6s linear infinite;
+}
+
+.pcardSlide {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.posterName {
-  font-size: clamp(21px, 3.9cqw, 42px);
-  line-height: 1.3;
+.pcardPic {
+  flex: none;
+  height: var(--pic);
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* The photo arrives with a pop, then floats. */
+.root .pcardPic img {
+  height: 92%;
+  width: auto;
+  max-width: 86%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  animation:
+    fzPop 0.75s var(--ease) both,
+    fzFloat 5s ease-in-out 0.75s infinite;
+  transition: scale 0.5s var(--ease);
+}
+
+.pcardSlide:hover .pcardPic img {
+  scale: 1.06;
+}
+
+.pcardText {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px clamp(14px, 1.5cqw, 22px) 0;
+  text-align: start;
+}
+
+.pcardBrand {
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 700;
+  /* Brand names are in Latin letters in both languages. */
+  direction: ltr;
+  text-align: start;
+  animation: fzRise 0.5s var(--ease) 0.12s both;
+}
+
+:global(html[dir="rtl"]) .pcardBrand {
+  text-align: end;
+}
+
+.pcardName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  font-size: clamp(13px, 1.15cqw, 16px);
+  line-height: 1.5;
+  font-weight: 600;
+  /* Its own direction follows its letters (dir="auto"); it still lines up with the page. */
+  text-align: left;
+  animation: fzRise 0.5s var(--ease) 0.2s both;
+}
+
+:global(html[dir="rtl"]) .pcardName {
+  text-align: right;
+}
+
+.pcardPrice {
+  font-size: clamp(17px, 1.7cqw, 25px);
+  line-height: 1.25;
   font-weight: 800;
-  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  animation: fzRise 0.5s var(--ease) 0.28s both;
 }
 
-@container (orientation: portrait) {
-  .posterName {
-    font-size: clamp(19px, 6.4cqw, 30px);
-  }
+:global(html[dir="rtl"]) .pcardPrice {
+  text-align: end;
 }
 
-.posterCount {
-  font-size: clamp(13px, 1.5cqw, 16px);
+.pcardPrice small {
+  font-size: 0.55em;
   font-weight: 600;
   color: #57534e;
 }
 
-.posterGo {
-  flex: none;
-  width: clamp(46px, 6cqw, 62px);
-  height: clamp(46px, 6cqw, 62px);
+/* The arrows that step through the products: shown while the pointer is on the card, or by the keyboard. */
+.pcardStep {
+  position: absolute;
+  top: calc(var(--pic) * 0.5);
+  width: 38px;
+  height: 38px;
+  margin-top: -19px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 0;
   border-radius: 50%;
   background: var(--ink);
   color: #ffffff;
+  cursor: pointer;
+  opacity: 0;
   transition:
-    background 0.3s ease,
-    transform 0.4s var(--ease);
-}
-
-@media (hover: hover) {
-  .posterLink:hover .posterBg img {
-    scale: 1.06;
-  }
-
-  .posterLink:hover .posterGo {
-    background: var(--red);
-    transform: scale(1.12);
-  }
-}
-
-/* The card the reel ends with: everything, in one number. */
-.tail {
-  flex: none;
-  width: min(32cqw, 400px);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: clamp(18px, 2.4cqw, 34px);
-  border-radius: 28px;
-  background: #151517;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
-  transition: background 0.4s ease;
-}
-
-.root a.tail {
-  color: #ffffff;
-}
-
-.tailNo {
-  margin-bottom: auto;
-  font-size: clamp(64px, 10cqw, 170px);
-  line-height: 0.9;
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  color: transparent;
-  -webkit-text-stroke: 2px #ffffff;
-  font-variant-numeric: tabular-nums;
-}
-
-.tailText {
-  font-size: clamp(22px, 2.8cqw, 40px);
-  line-height: 1.25;
-  font-weight: 800;
-}
-
-.tailGo {
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--red);
-  transition:
+    opacity 0.3s ease,
     background 0.3s ease,
     color 0.3s ease;
 }
 
-@media (hover: hover) {
-  .tail:hover {
-    background: var(--red);
-  }
-
-  .tail:hover .tailGo {
-    background: #ffffff;
-    color: var(--red);
-  }
+.pcardPrev {
+  inset-inline-start: 10px;
 }
 
-@container (max-width: 700px) {
-  .tail {
-    width: 64cqw;
-  }
+.pcardNext {
+  inset-inline-end: 10px;
 }
 
-/* Where a link to "sections" lands: just past the gate, with the reel in front. */
-.reelAnchor {
-  position: absolute;
-  inset-inline-start: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
+/* The arrow is drawn pointing where reading continues: "previous" points back. */
+.pcardPrev svg {
+  transform: scaleX(-1);
 }
 
-/* How far along the reel is. */
-.reelBar {
-  position: absolute;
-  inset-inline: var(--pad);
-  bottom: clamp(16px, 3svh, 30px);
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.18);
-  overflow: hidden;
+.pcard:hover .pcardStep,
+.pcardStep:focus-visible {
+  opacity: 1;
 }
 
-.reelBarFill {
-  position: absolute;
-  inset: 0;
+.pcardStep:hover {
   background: var(--red);
+}
+
+@media (hover: none) {
+  .pcardStep {
+    display: none;
+  }
+}
+
+/* One mark per product, like the chapters of a clip. */
+.pcardMarks {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  padding: 10px clamp(14px, 1.5cqw, 22px) clamp(12px, 1.3cqw, 18px);
+}
+
+.pcardMarkBtn {
+  position: relative;
+  flex: 1 1 0;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.pcardMarkBtn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(10, 10, 10, 0.14);
+}
+
+.pcardMarkBtn i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--red);
+  transform: scaleX(0);
   transform-origin: left center;
 }
 
-:global(html[dir="rtl"]) .reelBarFill {
+:global(html[dir="rtl"]) .pcardMarkBtn i {
   transform-origin: right center;
 }
 
-/* The gate: a red sheet with the Z cut out of it, white behind the cut until
-   the screen is through. While it is up it also takes the clicks. */
-.gateVeil {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  background: #ffffff;
-  pointer-events: none;
+.pcardMarkDone i {
+  transform: none;
 }
 
-.gate {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  width: 100%;
-  height: 100%;
-  display: block;
+/* Waiting (the pointer is on the card): the current mark is simply full. */
+.pcardMarkOn i {
+  transform: none;
 }
 
-/* Rings going out from the Z while the gate is still shut. */
-.gateRings {
-  position: absolute;
-  z-index: 7;
-  top: 50%;
-  left: 50%;
-  width: min(34svh, 44cqw);
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  pointer-events: none;
-}
-
-.gateRings span {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.7);
-  border-radius: 50%;
-  opacity: 0;
-  animation: fzPulse 3.3s ease-out infinite;
-}
-
-.gateRings span:nth-child(2) {
-  animation-delay: 1.1s;
-}
-
-.gateRings span:nth-child(3) {
-  animation-delay: 2.2s;
-}
-
-/* Nothing pinned, no gate: a row of posters moved by hand. */
-.reelCalm {
-  height: auto;
-}
-
-.reelCalm .reelStage {
-  position: static;
-  height: auto;
-  padding-block: 40px;
-  overflow-x: auto;
+/* Playing: it fills for as long as the product stays (REEL_MS in Cards.tsx). */
+.pcardPlaying .pcardMarkOn i {
+  animation: fzcFill 3.2s linear both;
 }
 
 /* ── A cut between two scenes (Scenes.tsx › Slash) ───────────────────────── */
@@ -1517,7 +1510,7 @@
 .tapes {
   position: relative;
   height: clamp(130px, 17cqw, 250px);
-  background: #08080a;
+  background: #ffffff;
 }
 
 .tape {
@@ -1540,10 +1533,8 @@
   transform: translateY(-50%) rotate(-3deg);
 }
 
-/* The second tape is white (on the dark ground a black one would be lost). */
 .tapeInk {
-  background: #ffffff;
-  color: var(--ink);
+  background: var(--ink);
   transform: translateY(-50%) rotate(2.6deg);
 }
 
@@ -1554,7 +1545,7 @@
 }
 
 .tapeInk .tapeZ {
-  color: var(--red);
+  color: #ff2b2b;
 }
 
 /* ── 4 · The wall of products ────────────────────────────────────────────── */
@@ -1822,16 +1813,13 @@
 
 .aswar {
   position: relative;
-  /* Two screens: the stage holds still for one of them while the scene plays. */
-  height: calc(var(--screen) * 2);
   background: #020817;
 }
 
 .aswarStage {
   /* Where across the screen the recorder (the middle of the stage) stands. */
   --ax: 66%;
-  position: sticky;
-  top: var(--bar);
+  position: relative;
   height: var(--screen);
   min-height: 480px;
   overflow: hidden;
@@ -2288,16 +2276,6 @@
   }
 }
 
-@keyframes fzNudge {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(calc(9px * var(--dir)));
-  }
-}
-
 @keyframes fzGrain {
   0% {
     transform: translate(0, 0);
@@ -2367,6 +2345,48 @@
   }
 }
 
+@keyframes fzLive {
+  0% {
+    box-shadow: 0 0 0 0 rgba(201, 0, 0, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 0.5em rgba(201, 0, 0, 0);
+  }
+}
+
+@keyframes fzPop {
+  from {
+    opacity: 0;
+    transform: translateY(16%) scale(0.78) rotate(-5deg);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+
+@keyframes fzRise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fzRingIn {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+
+@keyframes fzDrift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-3%, 3%) scale(1.06);
+  }
+}
+
 @keyframes fzBlink {
   0%,
   100% {
@@ -2374,15 +2394,6 @@
   }
   50% {
     opacity: 0.15;
-  }
-}
-
-@keyframes fzKen {
-  from {
-    transform: scale(1) translateX(-1%);
-  }
-  to {
-    transform: scale(1.09) translateX(1%);
   }
 }
 
@@ -2448,10 +2459,7 @@
 /* ── "Reduce motion": everything simply in place ─────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  .unitIn,
-  .lead,
-  .art,
-  .posterLabel {
+  .unitIn {
     opacity: 1;
     transform: none;
     transition: none;
@@ -2468,12 +2476,10 @@
     animation: none;
   }
 
-  .posterLink {
-    transition: none;
-  }
-
-  .posterLink {
+  .vcard,
+  .pcard {
     transform: none;
+    transition: none;
   }
 
   .cine::after,
@@ -2483,20 +2489,22 @@
   .cineSweep,
   .finderRec i,
   .tapeGo::before,
-  .reelStage::before,
-  .reelStage::after,
+  .liveDot,
+  .vcardBar i,
+  .pcardZ,
+  .pcardRing,
+  .pcardLine::after,
+  .root .pcardPic img,
+  .pcardBrand,
+  .pcardName,
+  .pcardPrice,
   .wallLight,
-  .root .posterBg img,
   .aswarScan,
   .projectsFinder::after,
   .root .cineLight img,
   .root .cineFloor img,
-  .artIn,
-  .posterGround::after,
-  .leadArrow,
   .wallRing,
   .root .aswarCam img,
-  .gateRings span,
   .sealRing,
   .sealText {
     animation: none;
@@ -2510,9 +2518,7 @@
   .pill,
   .tile,
   .tilePrice,
-  .logo,
-  .root .posterBg img,
-  .posterGo {
+  .logo {
     transition: none;
   }
 }

@@ -1179,7 +1179,6 @@
     "payMaster": "ماستركارد"
   },
   "Showcase": {
-    "sectionsTitle": "الأقسام",
     "wallLabel": "منتجات من المتجر",
     "wallUnit": "منتج",
     "browse": "تصفّح المنتجات",
@@ -1194,6 +1193,10 @@
     "ctaWhatsApp": "راسلنا على واتساب",
     "ctaContact": "صفحة التواصل",
     "play": "شغّل العرض",
-    "stop": "إيقاف"
+    "stop": "إيقاف",
+    "nowShowing": "يُعرض الآن",
+    "showPrev": "المنتج السابق",
+    "showNext": "المنتج التالي",
+    "showItem": "المنتج {{n}} من {{total}}"
   }
 }

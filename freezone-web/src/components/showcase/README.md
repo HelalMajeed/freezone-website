@@ -1,46 +1,54 @@
 # Home page (`src/components/showcase`)
 
-The storefront home page (ASSUMPTIONS A-25, reworked in A-26 and A-27): a page built
-like a short film that the scroll plays — or that plays itself ("Play the film"). Pictures carry it; words are kept to names,
-numbers and buttons. Rendered by `src/pages/HomePage.tsx` as a lazy chunk inside the
-storefront shell (`src/site`).
+The storefront home page (ASSUMPTIONS A-25 … A-28). Rendered by
+`src/pages/HomePage.tsx` as a lazy chunk inside the storefront shell (`src/site`).
 
-The owner asked for the feel of a motion-design showcase site he linked, in the
-FreeZone identity (white, black `#0a0a0a`, red `#c90000`, the logo's Z,
-Inter / Tajawal), with the motion of the previous home's hero banners — "like a
-video", big backgrounds, pictures instead of text. Nothing from the reference —
-code, wording or pictures — is used.
-
-The page is dressed as **footage from a FreeZone camera** (the showroom sells
-cameras): a viewfinder with a red recording light and a running clock lies over the
-opening scene and over the projects photo, the whole page is dark, and the header is
-dark with the white logo while this page is shown (see "The header" below).
+**The idea (fourth pass, A-28):** every block is a card that plays like a short
+clip, by itself — the motion of the previous home's banners and "shop by section"
+cards, which the owner pointed at ("how the cards are moving like a video"), taken to
+the whole page. Nothing waits for the scroll to move it, and every card answers the
+mouse or the finger. The FreeZone identity: white page, black `#0a0a0a`, red
+`#c90000`, the logo's Z, Inter / Tajawal.
 
 ## The scenes, top to bottom
 
 | Scene | File › component | What it shows | Data |
 |---|---|---|---|
 | Opening curtain | `Opening.tsx` | Black screen, the red Z, then a diagonal black-and-red split. Once per visit; covers the moment this chunk is still arriving | — |
-| 1 · Cinema | `Cinema.tsx` | The whole first screen, under the header: one of the six brand films at a time, shown larger than the screen with the camera moving over it and coming to rest on its lettering; the film's set, blurred, lights the hall and is mirrored on the floor; dust in the light; a viewfinder (recording light, clock, camera number); the screen turns slightly toward the mouse; chapter marks like a video player, with the "Play the film" button | films: `home-v2/generated/heroScenes.ts`; where each camera move starts and ends: `FILM_PAN` |
-| 2 · Z gate + reel (`#categories`) | `Reel.tsx` | A red screen with the Z cut out; scrolling, the screen goes through the Z into a dark gallery — the store's sections as lit posters that travel sideways while the page scrolls down. A poster leans toward the mouse and its picture never sits quite still | section names and counts from the catalogue; pictures: `POSTERS` |
-| 3 · Tapes | `Scenes.tsx › Tapes` | Two bands of lettering crossing, red and white on the dark | strings |
-| 4 · Wall (`#offers`) | `Scenes.tsx › Wall` | Product photos in three bands that never stop, seen at an angle, two red stage lights wandering over them; the number of products counting up; the way to all of them | the catalogue |
-| 5 · Logos (`#brands`) | `Scenes.tsx › Logos` | Every brand as its logo, in two bands | catalogue brands + `LOGO_FILES`; a brand without a logo file is set in type |
-| 6 · Aswar | `Scenes.tsx › Aswar` | The Aswar stage, played by the scroll: focus pulls in, the logo lights, two cameras fly in, the line and its button arrive | `public/home-v2/hero/4-aswar_*` |
-| 7 · Projects (`#solutions`) | `Scenes.tsx › Projects` | The projects photo opening like a lens and shown as a camera's view (viewfinder, fine lines, a target that keeps searching); the button opens the project-quote form | `HomeV2.projects*` strings |
-| 8 · Finale | `Scenes.tsx › Finale` | Red smoke that never stops moving (`Smoke.tsx`), the Z rising in, rings from a round WhatsApp button, the number | `src/site/contact.ts` |
-| Cuts | `Scenes.tsx › Slash` | Between scenes: a red bar and a black bar crossing the seam in opposite directions as it passes up the screen | — |
+| 1 · Cinema | `Cinema.tsx` | The whole first screen, under the header: the six brand films of the previous home, one at a time, shown larger than the screen with the camera moving over each and coming to rest on its lettering; a viewfinder (recording light, clock, camera number); the screen turns toward the mouse; chapter marks like a video player, with the "Play the film" button | films: `home-v2/generated/heroScenes.ts`; camera moves: `FILM_PAN` |
+| 2 · Sections (`#categories`) | `Cards.tsx › Sections` | The six "shop by section" cards of the previous home with their looping product scenes, larger. The card under the mouse leans, lights up and has the floor (the others step back); a red line along each card's bottom shows how far through its loop the clip is | scenes: `home-v2/generated/sectionScenes.ts`; cards and links: `SECTION_CARDS` |
+| 3 · Now showing | `Cards.tsx › Reels` | One card for every section of the catalogue, each playing its own products one after another: the photo arrives with a pop inside a turning ring, with brand, name and price. The clip waits while the pointer is on the card; marks under it jump to a product, arrows and a sideways swipe step, a click opens the product | the catalogue; the owner's picks for laptops, routers and cameras: `PICKS` |
+| 4 · Tapes | `Scenes.tsx › Tapes` | Two bands of lettering crossing | strings |
+| 5 · Logos (`#brands`) | `Scenes.tsx › Logos` | Every brand as its logo, in two bands that never stop | catalogue brands + `LOGO_FILES`; a brand without a logo file is set in type |
+| 6 · Wall (`#offers`) | `Scenes.tsx › Wall` | Product photos in three bands that never stop, seen at an angle, red stage lights wandering over them; the number of products counting up; the way to all of them | the catalogue |
+| 7 · Aswar | `Scenes.tsx › Aswar` | The Aswar stage. It plays by itself each time it comes on screen: focus pulls in, the logo lights, two cameras fly in, the line and its button arrive | `public/home-v2/hero/4-aswar_*` |
+| 8 · Projects (`#solutions`) | `Scenes.tsx › Projects` | The projects photo opening like a lens and shown as a camera's view (viewfinder, fine lines, a target that keeps searching); the button opens the project-quote form | `HomeV2.projects*` strings |
+| 9 · Finale | `Scenes.tsx › Finale` | Red smoke that never stops moving (`Smoke.tsx`), the Z rising in, rings from a round WhatsApp button, the number | `src/site/contact.ts` |
+| Cuts | `Scenes.tsx › Slash` | Before the dark scenes: a red bar and a black bar crossing the seam in opposite directions | — |
 
 `Showcase.tsx` puts them in order and adds three things that run over all of them: a
 red line under the header that fills as the page is read, (with a mouse) a ring that
 trails the pointer, and **"Play the film"** (`useTape`): the button in the chapter bar
 makes the page scroll itself from where it is to its end, about a third of a screen
-a second, so every scene plays in turn like a video. Anything the visitor does —
-wheel, touch, a key, a press anywhere but the play/stop buttons — hands the page
-back at once; while it plays, a "Stop" button hangs under the header.
+a second. Anything the visitor does — wheel, touch, a key, a press anywhere but the
+play/stop buttons — hands the page back at once; while it plays, a "Stop" button
+hangs under the header.
 
-The four ids are the ones the header and footer link to — keep them. `#categories`
-is a marker just past the gate, so the link lands with the reel in front.
+The four ids are the ones the header and footer link to — keep them.
+
+### How the cards are made
+
+- **Section cards** are the previous home's cards unchanged in markup: the card gets
+  the classes `fzh-card fzh-c-<key>`, and `home-v2/generated/homeMotion.css` runs the
+  loop (each scene has its own length and start delay — `loop` / `wait` in
+  `SECTION_CARDS` repeat them for the progress line).
+- **Product reels** are hand-made in the same look. The catalogue's photos stand on
+  white, so the whole stage of a reel card is laid onto the card with
+  `mix-blend-mode: multiply` (the white takes the card's colour) and the photo is
+  multiplied too (the Z and the ring show through it). Keep stacking contexts out
+  from between the photo and the stage, or the white box comes back.
+- A reel's products: `PICKS` where the owner chose them, else five spread evenly
+  across the section. A section added to the catalogue gets a reel by itself.
 
 ## Building blocks (`parts.tsx`, `ZMark.tsx`)
 
@@ -71,32 +79,34 @@ poster's `cqw` / `cqh`, and its pictures have a wide and an upright layout).
 
 - **CSS** runs everything that simply plays: the films (generated), bands of light,
   floating pictures, rings, the opening curtain.
-- **framer-motion** (`LazyMotion` + `m.*`) drives what follows the scroll or the
-  mouse: the screen coming forward, the Z gate, the reel's travel and lean, the wall's
-  angle, the Aswar scene, the lens, the bands' speed. An element framer moves gets no
+- **framer-motion** (`LazyMotion` + `m.*`) drives what follows the mouse or the
+  scroll: the screen turning and leaving, the wall's angle, the Aswar scene, the
+  lens, the bands' speed. An element framer moves gets no
   `transform` in the stylesheet (it would be overwritten); such elements are placed
   with `translate` or margins.
 - **Lenis** (`src/site/SmoothScroll.tsx`) eases wheel scrolling on the whole
   storefront — mouse or trackpad only.
-- Pinned scenes (reel, Aswar) are `position: sticky` stages inside a taller section;
-  the section's extra height is the scrolling the scene takes.
-- **"Reduce motion"**: no curtain, no Lenis, nothing pinned, no gate, no cuts, no
-  "Play the film" — the reel is a row scrolled by hand, each film is shown whole and
-  still, and every picture is simply in place.
+- Nothing is pinned: the page scrolls at its own length, and scenes play in time,
+  not by scroll position (the lens of the projects photo is the one exception).
+- **"Reduce motion"**: no curtain, no Lenis, no cuts, no "Play the film" — each film
+  is shown whole and still, the section scenes and the reels do not play (a reel
+  shows its first product; the marks and arrows still step), and every picture is
+  simply in place.
 - Off screen, scenes rest (the hall's animations pause, bands stop, the dust is not
   drawn).
 
 ## The header on this page
 
 `src/pages/HomePage.tsx` sets `data-fz-over` on `<html>` while the home page is
-shown; `src/site/site.module.css` (`.header`) then makes the bar dark with the white
-logo — clear over the opening scene while the page is at its top, dark glass once it
-has moved. With a header panel open the bar is the usual white one. Every other page
-keeps the white bar.
+shown; `src/site/site.module.css` (`.header`) then makes the bar clear, with white
+lettering and the white logo, for as long as the page is at its top and lies over
+the opening scene. Once the page has moved, or with a header panel open, it is the
+usual white bar. Every other page keeps the white bar.
 
 ## One thing not to undo
 
-`FILM_HTML` in `Cinema.tsx` wraps each film's markup **once**. React puts
+`FILM_HTML` in `Cinema.tsx` (and `SCENE_HTML` in `Cards.tsx`) wraps each generated
+markup string **once**. React puts
 `dangerouslySetInnerHTML` markup into the page again whenever it is handed a new
 wrapper object, which rebuilt every film — and restarted all its movement — on every
 redraw (a cut, the mouse entering the chapter bar). Keep the wrappers out of the
@@ -107,9 +117,11 @@ render.
 - A film's link: `FILM_LINKS` in `Cinema.tsx`; where the camera starts and comes to
   rest over it: `FILM_PAN` (end on the side the film's lettering is on). The films themselves are generated
   from the design canvas (see `home-v2/README.md`).
-- A poster's pictures or look: `POSTERS` in `Reel.tsx` (positions are the picture's
-  centre in % of the poster, measured from the side reading starts on; `wide` and
-  `tall` layouts). The order they pass in: `ORDER`.
+- A section card's link or title: `SECTION_CARDS` in `Cards.tsx`; its scene is
+  generated (see `home-v2/README.md`).
+- Which products a reel plays: `PICKS` in `Cards.tsx`; the order of the reels:
+  `REEL_ORDER`; how long a product stays: `REEL_MS` (and the same length in
+  `.pcardPlaying .pcardMarkOn i`).
 - A brand's logo: add the file under `public/home-v2/brands` and a line in
   `LOGO_FILES` (`Scenes.tsx`).
 - Wording: the `Showcase` strings, in both languages.
@@ -120,6 +132,7 @@ render.
 ## What it replaced
 
 `src/components/home-v2/` (the banner carousel home) is no longer rendered, but its
-generated films and their motion (`generated/heroScenes.ts`, `generated/homeMotion.css`)
-are what the cinema plays, and its pictures and a few strings are used here. A
+generated films, section scenes and their motion (`generated/heroScenes.ts`,
+`generated/sectionScenes.ts`, `generated/homeMotion.css`) are what the cinema and the
+section cards play, and its pictures and strings (`HomeV2.*`) are used here. A
 one-file rollback to it is `src/pages/HomePage.tsx`.

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, type CSSProperties } from "react";
-import { animate, backOut, circOut, m, useInView, useMotionTemplate, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { animate, backOut, circOut, m, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Link } from "@/navigation";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { filtersQuery, formatMoney, productImage, productName, type SiteCatalog, type SiteProduct } from "@/site/catalog";
@@ -264,17 +264,30 @@ export function Logos({ catalog }: { catalog: SiteCatalog }) {
 
 /* ── Aswar ─────────────────────────────────────────────────────────────── */
 
+/** How long the Aswar scene takes to play. */
+const ASWAR_PLAY_S = 3.6;
+
 /**
- * The Aswar scene, played by the scroll: the blue stage comes into focus, the
- * logo lights up, the two cameras fly in and settle over the recorder, a light
- * crosses, and the one line and its button arrive. The stage holds still while
- * this plays (the section is two screens tall).
+ * The Aswar scene. It plays by itself each time it comes on screen: the blue
+ * stage comes into focus, the logo lights up, the two cameras fly in and settle
+ * over the recorder, a light crosses, and the one line and its button arrive.
  */
 export function Aswar() {
   const t = useTranslations("Showcase");
   const calm = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress: q } = useScroll({ target: ref, offset: ["start 0.65", "end end"] });
+  /** 0 → 1 over a few seconds each time the scene comes on screen (it used to follow the scroll). */
+  const q = useMotionValue(0);
+  const seen = useInView(ref, { amount: 0.45 });
+  useEffect(() => {
+    if (calm) return;
+    if (!seen) {
+      q.set(0);
+      return;
+    }
+    const run = animate(q, 1, { duration: ASWAR_PLAY_S, ease: "linear" });
+    return () => run.stop();
+  }, [seen, calm, q]);
   const setScale = useTransform(q, [0, 0.7], [1.42, 1]);
   const setBlur = useTransform(q, [0, 0.42], [14, 0]);
   const setLight = useTransform(q, [0, 0.42], [0.45, 1]);

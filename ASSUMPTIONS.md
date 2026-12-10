@@ -389,3 +389,38 @@ animated and moving … like a video and cinematic view, I want something impres
   This was already so in A-26.
 - Still for the owner to confirm before merge: the Aswar dealer line and the two
   tape phrases (unchanged from A-26).
+
+## A-28 · Home page, fourth pass: every block a card that plays, like the live site's section cards (2026-12-10, same branch)
+Owner's verdict on A-27: "not like that — I want something more interactive and
+more like a video; go check the current one (freezone-iq.com) and how the cards
+are moving like a video."
+- **What he pointed at:** the six "shop by section" cards of the live home, each
+  a looping product scene (generated, `home-v2/generated/sectionScenes.ts`). The
+  live site could not be opened from the workspace; its code is `main`, which was
+  built and run locally to watch those cards.
+- **Read as:** "like a video" means things that play by themselves in loops, not
+  things the scroll moves; "interactive" means cards that answer the pointer.
+  A-26/A-27 had replaced exactly those cards with still posters on a pinned,
+  scroll-driven reel.
+- **So:** the pinned reel and its Z gate are removed. The six section cards are
+  back, larger, with their scenes; and a second block in the same look, "Now
+  showing", gives every section of the catalogue a card that plays its own
+  products (photo, brand, name, price), using the owner's picks from the live
+  home's product rows where there were some.
+- **Interaction:** the card under the mouse leans and has the floor (the others
+  step back); a reel waits while the pointer is on it, and can be stepped by its
+  marks, arrows or a swipe; a click opens the section or the product.
+- **The page is light again** (white, the live cards' grey ground) with the dark
+  scenes — hero, product wall, Aswar, projects, closing — as contrast. The header
+  is the usual white bar, clear only over the opening scene (A-27 had made it
+  dark on the whole home page).
+- **Nothing is pinned any more:** the Aswar scene plays by itself each time it
+  comes on screen instead of following the scroll.
+- Kept from A-27: the large hero films with their camera moves and viewfinder,
+  "Play the film", the cuts, the smoke behind the closing scene, and the fix that
+  stops the films being rebuilt on every redraw.
+- The "Power & solar" card opens the whole product list, as on the live site (the
+  catalogue has no such products yet). Prices shown in the reels are the
+  catalogue's selling prices.
+- Still for the owner to confirm before merge: the Aswar dealer line and the two
+  tape phrases (unchanged).

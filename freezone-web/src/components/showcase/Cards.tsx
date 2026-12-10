@@ -1,0 +1,320 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useInView, useReducedMotion } from "framer-motion";
+import { Link } from "@/navigation";
+import { useLocale, useTranslations } from "@/i18n/hooks";
+import { SECTION_SCENES, type SectionSceneKey } from "@/components/home-v2/generated/sectionScenes";
+import "@/components/home-v2/generated/homeMotion.css";
+import {
+  filtersQuery,
+  formatMoney,
+  labelOf,
+  productImage,
+  productKind,
+  productName,
+  type SiteCatalog,
+  type SiteLocale,
+  type SiteProduct,
+} from "@/site/catalog";
+import { Arrow, isRtl, SplitText } from "./parts";
+import styles from "./Showcase.module.css";
+
+/* ── A card that turns toward the mouse ─────────────────────────────────── */
+
+/** The card leans toward the mouse (set as CSS variables on the card — no re-render). */
+function lean(e: ReactPointerEvent<HTMLElement>) {
+  if (e.pointerType !== "mouse") return;
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width;
+  const py = (e.clientY - r.top) / r.height;
+  el.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
+  el.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
+  el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+  el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+}
+
+function rest(e: ReactPointerEvent<HTMLElement>) {
+  e.currentTarget.style.setProperty("--ry", "0deg");
+  e.currentTarget.style.setProperty("--rx", "0deg");
+}
+
+/* ── 2 · The sections, each card a looping clip ─────────────────────────── */
+
+/**
+ * The six "shop by section" cards of the previous home, with their looping
+ * product scenes (home-v2/generated/sectionScenes.ts + homeMotion.css) — the
+ * motion the owner pointed at. `loop` and `wait` are each scene's own length
+ * and start delay in seconds (from homeMotion.css), used for the progress line
+ * along the card's bottom edge. The catalogue has no power/solar products yet,
+ * so that card opens the whole list.
+ */
+const SECTION_CARDS: readonly { key: SectionSceneKey; title: string; href: string; wide?: boolean; loop: number; wait: number }[] = [
+  { key: "cctv", title: "secCctv", href: "/products?cat=cctv", wide: true, loop: 7.1, wait: 0 },
+  { key: "pc", title: "secPc", href: "/products?cat=pc", loop: 5.32, wait: 0.6 },
+  { key: "gaming", title: "secGaming", href: "/products?cat=pc&sub=lap-gaming", loop: 5.32, wait: 1.2 },
+  { key: "net", title: "secNet", href: "/products?cat=net", loop: 6.21, wait: 1.8 },
+  { key: "smart", title: "secSmart", href: "/products?cat=smart", loop: 5.32, wait: 2.4 },
+  { key: "power", title: "secPower", href: "/products", wide: true, loop: 6.21, wait: 3.0 },
+];
+
+/** Each scene's markup wrapped once, so a redraw never rebuilds a scene and restarts its clip (see FILM_HTML in Cinema.tsx). */
+const SCENE_HTML = Object.fromEntries(Object.entries(SECTION_SCENES).map(([key, html]) => [key, { __html: html }])) as Record<
+  SectionSceneKey,
+  { __html: string }
+>;
+
+export function Sections() {
+  const t = useTranslations("HomeV2");
+  return (
+    <section id="categories" className={styles.block}>
+      <div className={styles.blockHead}>
+        <h2 className={styles.blockTitle}>
+          <SplitText text={t("shopBySection")} by="words" />
+        </h2>
+        <Link href="/products" className={`${styles.pill} ${styles.pillInk}`}>
+          {t("allSections")}
+          <Arrow />
+        </Link>
+      </div>
+      <div className={styles.secGrid}>
+        {SECTION_CARDS.map((c) => (
+          <Link
+            key={c.key}
+            href={c.href}
+            className={`${styles.vcard} ${c.wide ? styles.vcardWide : ""} fzh-card fzh-c-${c.key}`}
+            style={{ "--loop": `${c.loop}s`, "--wait": `${c.wait}s` } as CSSProperties}
+            onPointerMove={lean}
+            onPointerLeave={rest}
+          >
+            <span className={styles.vcardHead}>
+              <span>
+                <span className={`${styles.vcardTitle} fzh-title`}>{t(c.title)}</span>
+                <span className={`${styles.vcardMark} fzh-mark`} aria-hidden="true" />
+              </span>
+              <span className={`${styles.vcardArrow} fzh-arrow`}>
+                <Arrow />
+              </span>
+            </span>
+            {/* Decoration only — static, generated markup (generated/sectionScenes.ts), never user data. */}
+            <span className={styles.vcardScene} aria-hidden="true" dangerouslySetInnerHTML={SCENE_HTML[c.key]} />
+            <span className={styles.cardShine} aria-hidden="true" />
+            {/* How far through its loop the clip is. */}
+            <span className={styles.vcardBar} aria-hidden="true">
+              <i />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ── 3 · Now showing: every section plays its own products ───────────────── */
+
+/**
+ * Products a reel plays where the owner already chose them (the product rows
+ * of the previous home); every other section plays products spread evenly
+ * across it.
+ */
+const PICKS: Readonly<Record<string, readonly string[]>> = {
+  pc: ["FZ-377", "FZ-374", "FZ-433", "FZ-385", "FZ-380"],
+  net: ["FZ-107", "FZ-108", "FZ-110", "FZ-114", "FZ-106"],
+  cctv: ["FZ-179", "FZ-182", "FZ-021", "FZ-004", "FZ-199"],
+};
+/** The order the reels stand in; a section missing from the catalogue is skipped, one not listed here comes last. */
+const REEL_ORDER: readonly string[] = ["cctv", "pc", "net", "audio", "smart", "fire", "access", "dash"];
+const REEL_SIZE = 5;
+/** How long one product stays. */
+const REEL_MS = 3200;
+/** Each reel starts a little after the one before it, so they do not all change at once. */
+const REEL_STAGGER_MS = 420;
+const SWIPE_PX = 36;
+
+function reelProducts(catalog: SiteCatalog, cat: string): SiteProduct[] {
+  const picked = (PICKS[cat] ?? []).flatMap((id) => catalog.byId.get(id) ?? []);
+  if (picked.length >= 3) return picked;
+  const all = catalog.products.filter((p) => p.cat === cat);
+  const step = Math.max(1, Math.floor(all.length / REEL_SIZE));
+  return Array.from({ length: Math.min(REEL_SIZE, all.length) }, (_, i) => all[i * step]!);
+}
+
+export function Reels({ catalog }: { catalog: SiteCatalog }) {
+  const t = useTranslations("Showcase");
+  const tSite = useTranslations("Site");
+  const cats = useMemo(() => {
+    const rank = (id: string) => {
+      const at = REEL_ORDER.indexOf(id);
+      return at < 0 ? REEL_ORDER.length : at;
+    };
+    return [...catalog.cats].filter((c) => catalog.products.some((p) => p.cat === c.id)).sort((a, b) => rank(a.id) - rank(b.id));
+  }, [catalog]);
+
+  return (
+    <section className={`${styles.block} ${styles.blockReels}`} aria-label={t("nowShowing")}>
+      <div className={styles.blockHead}>
+        <h2 className={styles.blockTitle}>
+          <span className={styles.liveDot} aria-hidden="true" />
+          <SplitText text={t("nowShowing")} by="words" />
+        </h2>
+        <Link href="/products" className={`${styles.pill} ${styles.pillRed}`}>
+          {tSite("allProducts")}
+          <Arrow />
+        </Link>
+      </div>
+      <div className={styles.reelGrid}>
+        {cats.map((c, i) => (
+          <ReelCard key={c.id} catalog={catalog} cat={c.id} index={i} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * One section as a clip of its products: each stays a few seconds, arrives
+ * with a pop, and can be opened. The clip waits while the pointer is on the
+ * card or the keyboard focus is inside it; the marks under it jump to a
+ * product, the arrows and a sideways swipe step through them.
+ */
+function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; index: number }) {
+  const locale = useLocale() as SiteLocale;
+  const t = useTranslations("Showcase");
+  const tSite = useTranslations("Site");
+  const calm = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const onScreen = useInView(ref, { amount: 0.3 });
+  const products = useMemo(() => reelProducts(catalog, cat), [catalog, cat]);
+  const count = useMemo(() => catalog.products.filter((p) => p.cat === cat).length, [catalog, cat]);
+  const [at, setAt] = useState(0);
+  const [held, setHeld] = useState(false);
+  const started = useRef(false);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  /** Set by a swipe so the click that ends it does not also open the product. */
+  const swiped = useRef(false);
+  const playing = onScreen && !held && !calm && products.length > 1;
+
+  useEffect(() => {
+    if (!playing) return;
+    const wait = REEL_MS + (started.current ? 0 : index * REEL_STAGGER_MS);
+    started.current = true;
+    const id = window.setTimeout(() => setAt((v) => (v + 1) % products.length), wait);
+    return () => window.clearTimeout(id);
+  }, [playing, at, index, products.length]);
+
+  const step = (by: 1 | -1) => setAt((v) => (v + by + products.length) % products.length);
+  const product = products[at];
+  if (!product) return null;
+  const section = catalog.cats.find((c) => c.id === cat);
+  const name = productName(product, locale);
+
+  return (
+    <div
+      ref={ref}
+      className={`${styles.pcard} ${playing ? styles.pcardPlaying : ""}`}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHeld(true);
+      }}
+      onPointerMove={lean}
+      onPointerLeave={(e) => {
+        rest(e);
+        setHeld(false);
+      }}
+      onFocus={(e) => {
+        if ((e.target as HTMLElement).matches(":focus-visible")) setHeld(true);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false);
+      }}
+    >
+      <Link href={`/products${filtersQuery({ cat })}`} className={styles.pcardHead}>
+        <span>
+          <span className={styles.vcardTitle}>{labelOf(section, locale)}</span>
+          <span className={styles.pcardCount}>
+            {count} {t("wallUnit")}
+          </span>
+        </span>
+        <span className={styles.vcardArrow}>
+          <Arrow />
+        </span>
+      </Link>
+
+      <div
+        className={styles.pcardStage}
+        onPointerDown={(e) => {
+          drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          swiped.current = false;
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          drag.current = null;
+          if (!d || d.id !== e.pointerId) return;
+          const dx = e.clientX - d.x;
+          if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(e.clientY - d.y) * 1.5) return;
+          swiped.current = true;
+          step(dx < 0 !== isRtl() ? 1 : -1);
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+      >
+        <span className={styles.pcardZ} aria-hidden="true" />
+        {/* Re-keyed with the product, so its arrival plays again each time. */}
+        <span key={`ring-${product.id}`} className={styles.pcardRing} aria-hidden="true" />
+        <span className={styles.pcardLine} aria-hidden="true" />
+        <Link
+          key={product.id}
+          href={`/product/${product.id}`}
+          className={styles.pcardSlide}
+          aria-label={tSite("viewProduct", { name })}
+          draggable={false}
+          onClick={(e) => {
+            if (!swiped.current) return;
+            e.preventDefault();
+            swiped.current = false;
+          }}
+        >
+          <span className={styles.pcardPic}>
+            <img src={productImage(product.id)} alt="" width={640} height={640} decoding="async" draggable={false} />
+          </span>
+          <span className={styles.pcardText}>
+            <span className={styles.pcardBrand}>{product.brand}</span>
+            {/* dir="auto": a name in Latin letters (a laptop's specs) is cut at its own end, also on the Arabic page. */}
+            <span className={styles.pcardName} dir="auto">
+              {productKind(product, locale)}
+            </span>
+            <span className={styles.pcardPrice} dir="ltr">
+              {formatMoney(product.price)} <small>{tSite("currency")}</small>
+            </span>
+          </span>
+        </Link>
+        {products.length > 1 ? (
+          <>
+            <button type="button" className={`${styles.pcardStep} ${styles.pcardPrev}`} aria-label={t("showPrev")} onClick={() => step(-1)}>
+              <Arrow />
+            </button>
+            <button type="button" className={`${styles.pcardStep} ${styles.pcardNext}`} aria-label={t("showNext")} onClick={() => step(1)}>
+              <Arrow />
+            </button>
+          </>
+        ) : null}
+      </div>
+
+      {/* One mark per product: the current one fills while its product is on. */}
+      <div className={styles.pcardMarks}>
+        {products.map((p, k) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`${styles.pcardMarkBtn} ${k === at ? styles.pcardMarkOn : ""} ${k < at ? styles.pcardMarkDone : ""}`}
+            aria-label={t("showItem", { n: k + 1, total: products.length })}
+            aria-current={k === at ? "true" : undefined}
+            onClick={() => setAt(k)}
+          >
+            <i key={k === at ? `on-${at}-${playing}` : "off"} />
+          </button>
+        ))}
+      </div>
+      <span className={styles.cardShine} aria-hidden="true" />
+    </div>
+  );
+}
