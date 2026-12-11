@@ -114,7 +114,7 @@ async function loadCatalog(): Promise<SiteCatalog> {
 }
 
 /**
- * The whole catalogue (one cached chunk, about 220 KB compressed, read with JSON.parse). Every
+ * The whole catalogue (one cached chunk, about 320 KB compressed, read with JSON.parse). Every
  * prerendered page names it in its head so the browser fetches it alongside the
  * site's code (scripts/prerender.mjs › earlyFetch); main.tsx starts it too.
  */

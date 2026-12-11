@@ -86,9 +86,11 @@ the browser until near (`content-visibility`).
   more pictures, when `pics` says so, as `public/catalog/<id>-2.webp` … `<id>-<pics>.webp`
   (640×640). The product page shows them as a gallery (thumbnails, arrows, large view).
 - Ids have three digits up to FZ-999 and four from FZ-1000.
-- FZ-587 on were imported from the Global Iraq and Al Nabaa stores (ASSUMPTIONS A-33):
-  their regular price + 20 %, then + 5 % (each rounded up to 500 IQD); repeats and
+- FZ-587 … FZ-4036 were imported from the Global Iraq and Al Nabaa stores (ASSUMPTIONS
+  A-33): their regular price + 20 %, then + 5 % (each rounded up to 500 IQD); repeats and
   products FreeZone already had were left out.
+- FZ-4037 … FZ-7016 were imported from VLAN Store (+5 %), Karada Store (+15 %, no phones
+  or tablets) and Ardunic (× 2.5) (ASSUMPTIONS A-34), on the same rules.
 
 Arabic names carry invisible direction marks around Latin brand/model text so mixed
 lines read correctly; `plainText()` strips them for titles, search and messages.

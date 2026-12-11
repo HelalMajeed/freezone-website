@@ -573,3 +573,35 @@ repeated items, add 20 % on the prices, ignore discounts."
   "more brands" button, and the sections menu scrolls; spec lines load 100 products at
   a time instead of one file for all.
 
+
+## A-34 · Catalogue: VLAN Store, Karada Store and Ardunic, no repeats (2026-12-12)
+
+- **Owner:** "add all these items and add 150% on the current prices" (ardunic.com);
+  karadastore.iq "this store too and add 15% and ignore all phone devices and tablets
+  and ipads"; vlan.store "and 5% on their products"; "if there is repeated items that
+  currently found in our store ignore them".
+- **Prices:** each store's regular price (an offer price is ignored, as in A-33) ×
+  2.5 for Ardunic ("+150 %", read like A-33's "+20 %"), × 1.15 for Karada, × 1.05 for
+  VLAN, rounded up to 500 IQD.
+- **Left out:** every product Karada lists under Mobile Phones or Tablet Devices (137),
+  and from all three stores any other phone, tablet or iPad by name (their accessories
+  stay); products FreeZone already sells — the same model code with the same brand, or
+  the same name once brand, colours and generic words are set aside (196); and products
+  in two of the new stores, or twice in one, kept once — the cheaper copy (304).
+- **Ardunic:** its own server only lists 20 products per section to a visitor; the rest
+  load from its API, which this import did not use. So its products are the ones its
+  public pages show (99 kept of 102). The rest can be added later the same way.
+- **Result:** 2,980 new products, FZ-4037 … FZ-7016 (VLAN 1,477, Karada 1,404,
+  Ardunic 99), 6,800 pictures (640 px squares on white, plus 320 px of the first), no
+  out-of-stock labels (as A-33).
+- **Sections:** a new section, Gaming & Consoles (consoles, video games, gaming
+  accessories); new types: development boards, sensors, modules & displays, electronic
+  components, motors & robotics, prototyping & soldering (Education & STEM), satellite &
+  streaming (Accessories), alarm systems (Smart Home). Everything else maps onto the
+  existing types by the store's category and the product's name.
+- **Names and specs:** Karada has Arabic and English names and descriptions. VLAN's names
+  are English model names: the Arabic name puts what the product is in front (e.g.
+  "كاميرا مراقبة …"); spec lines come from its Arabic spec table and description, the
+  English lines from its brand, model and the table's English values. Ardunic's names are
+  Arabic: the English name comes from the product's address; Arabic spec lines from its
+  description. Lines about the other store's warranty, address or contacts are left out.
