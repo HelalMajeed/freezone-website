@@ -1289,7 +1289,7 @@
   }
 }
 
-/* The product reels: one card for every section of the catalogue. */
+/* The product reels: one card for each section in Cards.tsx › REEL_ORDER. */
 .reelGrid {
   position: relative;
   z-index: 1;

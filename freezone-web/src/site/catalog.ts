@@ -28,6 +28,8 @@ export type SiteProduct = {
   /** Selling price, whole Iraqi dinars. */
   price: number;
   flag?: "new" | "out";
+  /** How many pictures it has when more than one: FZ-001.webp, then FZ-001-2.webp … FZ-001-<pics>.webp. */
+  pics?: number;
 };
 
 type RawCatalog = { cats: SiteCat[]; subs: SiteSub[]; brands: string[]; products: SiteProduct[] };
@@ -95,21 +97,32 @@ async function loadCatalog(): Promise<SiteCatalog> {
   return prepareCatalog(mod.default as unknown as RawCatalog);
 }
 
-/** The whole catalogue (one cached chunk, about 40 KB compressed). */
+/** The whole catalogue (one cached chunk, about 320 KB compressed). */
 export function useCatalog() {
   return useQuery({ queryKey: ["site-catalog"], queryFn: loadCatalog, staleTime: Infinity, gcTime: Infinity });
 }
 
-async function loadFeatures(locale: SiteLocale): Promise<Record<string, string[]>> {
-  const mod = locale === "ar" ? await import("./data/features.ar.json") : await import("./data/features.en.json");
-  return mod.default as unknown as Record<string, string[]>;
+/** Products per spec-line file: data/features/<locale>/<n>.json holds FZ-(n×100+1) … FZ-(n×100+100). */
+export const FEATURE_CHUNK = 100;
+
+/** Which spec-line file holds a product. */
+export function featureChunk(id: string): number {
+  return Math.floor((Number(id.replace(/^FZ-/, "")) - 1) / FEATURE_CHUNK);
 }
 
-/** Specification lines of every product in one language — loaded on the product page only. */
-export function useFeatures(locale: SiteLocale) {
+const FEATURE_FILES = import.meta.glob<{ default: Record<string, string[]> }>("./data/features/*/*.json");
+
+async function loadFeatures(locale: SiteLocale, chunk: number): Promise<Record<string, string[]>> {
+  const load = FEATURE_FILES[`./data/features/${locale}/${chunk}.json`];
+  return load ? (await load()).default : {};
+}
+
+/** Specification lines of a product and its hundred neighbours, in one language — loaded on the product page only. */
+export function useFeatures(locale: SiteLocale, id: string) {
+  const chunk = featureChunk(id);
   return useQuery({
-    queryKey: ["site-features", locale],
-    queryFn: () => loadFeatures(locale),
+    queryKey: ["site-features", locale, chunk],
+    queryFn: () => loadFeatures(locale, chunk),
     staleTime: Infinity,
     gcTime: Infinity,
   });
@@ -127,8 +140,14 @@ export function labelOf(x: { ar: string; en: string } | undefined, locale: SiteL
   return x ? (locale === "ar" ? x.ar : x.en) : "";
 }
 
-export function productImage(id: string, size: "full" | "small" = "full"): string {
+export function productImage(id: string, size: "full" | "small" = "full", n = 1): string {
+  if (n > 1) return `/catalog/${id}-${n}.webp`;
   return size === "small" ? `/catalog/s/${id}.webp` : `/catalog/${id}.webp`;
+}
+
+/** Every picture of a product, full size, first one first. */
+export function productImages(p: Pick<SiteProduct, "id" | "pics">): string[] {
+  return Array.from({ length: Math.max(1, p.pics ?? 1) }, (_, i) => productImage(p.id, "full", i + 1));
 }
 
 /** 1540000 → "1,540,000" (Western digits in both languages, as on the price tags). */
@@ -318,7 +337,8 @@ export function buildListView(catalog: SiteCatalog, f: ListFilters): ListView {
   if (f.sort === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
   else if (f.sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
   else if (f.sort === "new") list = [...list].sort((a, b) => Number(b.flag === "new") - Number(a.flag === "new"));
-  const sectioned = f.brand === "all" && words.length === 0 && f.sort === "default" && !range && !f.stock;
+  /* Rows (a row per section, or per type inside a section) until the visitor narrows to one type, a brand, a search… */
+  const sectioned = f.brand === "all" && f.sub === "all" && words.length === 0 && f.sort === "default" && !range && !f.stock;
   const pages = sectioned ? 1 : Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   return { cat, inBrand, inCat, list, ownCats, ownSubs, sectioned, pages, page: Math.min(f.page, pages) };
 }

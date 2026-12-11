@@ -18,8 +18,8 @@ changes by editing the files below and deploying, **not** from the admin panel.
 | Search panel — results while typing, from any page (`/` opens it) | `SearchPanel.tsx` |
 | Footer (address, WhatsApp, shop and help links, Instagram) | `SiteFooter.tsx` |
 | Home page | `src/pages/HomePage.tsx` → `src/components/showcase/` (see its README) |
-| Product list — brand / section / type chips, search, sort, price range, available-only, paging, all kept in the URL | `ProductsListPage.tsx` |
-| Product page — picture (zoom + large view), price, quantity, favourite, share, ask on WhatsApp, specifications, similar and recently viewed products | `ProductPage.tsx` |
+| Product list — brand / section / type chips, search, sort, price range, available-only, paging, all kept in the URL; unfiltered it shows a row per section, inside a section a row per type, and a paged list from a type on | `ProductsListPage.tsx` |
+| Product page — pictures (gallery, zoom + large view), price, quantity, favourite, share, ask on WhatsApp, specifications, similar and recently viewed products | `ProductPage.tsx` |
 | Product card (home rows, list, similar products, favourites) | `ProductCard.tsx` |
 | A line of cards that scrolls sideways, with arrows for a mouse | `Rail.tsx` |
 | Cart — a list kept in the browser, in a panel from the side | `cart.ts`, `CartPanel.tsx` |
@@ -59,10 +59,18 @@ outside it: shell-level ones directly in `SiteLayout`, page-level ones through
 - `catalog.json` — `cats`, `subs`, `brands` (display order) and `products`:
   `id` (`FZ-001`…, no gaps), `brand` (`""` = other brands), `model`, `cat`, `sub`,
   `nameAr`, `nameEn`, `kindAr`, `kindEn` (card title: the type without brand and model),
-  `price` (selling price, whole IQD — never a cost price), optional `flag`: `"new"` or `"out"`.
-- `features.ar.json`, `features.en.json` — product id → specification lines (loaded on
-  the product page only).
-- Pictures: `public/catalog/<id>.webp` (640×640) and `public/catalog/s/<id>.webp` (320×320).
+  `price` (selling price, whole IQD — never a cost price), optional `flag`: `"new"` or `"out"`,
+  optional `pics`: how many pictures it has when more than one.
+- `features/<ar|en>/<n>.json` — product id → specification lines, a hundred products a
+  file (`n` = (number − 1) ÷ 100, so FZ-001…FZ-100 are in `0.json`); the product page
+  loads only the file its product is in (`useFeatures(locale, id)`).
+- Pictures: `public/catalog/<id>.webp` (640×640) and `public/catalog/s/<id>.webp` (320×320);
+  more pictures, when `pics` says so, as `public/catalog/<id>-2.webp` … `<id>-<pics>.webp`
+  (640×640). The product page shows them as a gallery (thumbnails, arrows, large view).
+- Ids have three digits up to FZ-999 and four from FZ-1000.
+- FZ-587 on were imported from the Global Iraq and Al Nabaa stores (ASSUMPTIONS A-33):
+  their regular price + 20 %, then + 5 % (each rounded up to 500 IQD); repeats and
+  products FreeZone already had were left out.
 
 Arabic names carry invisible direction marks around Latin brand/model text so mixed
 lines read correctly; `plainText()` strips them for titles, search and messages.
@@ -70,7 +78,7 @@ lines read correctly; `plainText()` strips them for titles, search and messages.
 ### Changing it
 
 - **Price / name / availability:** edit the product in `catalog.json`.
-- **New product:** add it with the next free id, add its lines to both `features.*.json`,
+- **New product:** add it with the next free id, add its lines to both languages' file in `features/`,
   make its pictures (`node scripts/catalog-picture.mjs FZ-587 photo.jpg`), and raise
   `LAST_PRODUCT` in `netlify/edge-functions/seo-product-404.ts`.
 - **Remove a product:** ids must stay gap-free — mark it `"flag": "out"` instead, or

@@ -17,7 +17,7 @@ mouse or the finger. The FreeZone identity: white page, black `#0a0a0a`, red
 | Opening curtain | `Opening.tsx` | Black screen, the red Z, then a diagonal black-and-red split. Once per visit; covers the moment this chunk is still arriving | — |
 | 1 · Cinema | `Cinema.tsx` | The whole first screen, under the header (A-31): the six brand films of the previous home, one at a time, every 3.8 s, shown larger than the page. Each film comes in with one of the six generated cuts, a zoom punch and a slight roll, a white flash, light streaks rushing across, a burst of sparks from the middle, and its name flying through, glowing in the film's own colour; while it plays, the camera moves over it and settles, a lens flare and then a glint cross the picture, and coloured light leaks in at the corners. The film's 3D layers turn with the mouse, so nearer things move more. Chapter marks like a video player, with the "Play the film" button; arrows, swipe and arrow keys change film | films: `home-v2/generated/heroScenes.ts`; camera moves: `FILM_PAN`; each film's colour: `TINTS`; timing: `FILM_MS` |
 | 2 · Sections (`#categories`) | `Cards.tsx › Sections` | The six "shop by section" cards of the previous home with their looping product scenes, larger. The card under the mouse leans, lights up and has the floor (the others step back); a red line along each card's bottom shows how far through its loop the clip is | scenes: `home-v2/generated/sectionScenes.ts`; cards and links: `SECTION_CARDS` |
-| 3 · Now showing | `Cards.tsx › Reels` | One card for every section of the catalogue, each playing its own products one after another: the photo arrives with a pop inside a turning ring, with brand, name and price. The clip waits while the pointer is on the card; marks under it jump to a product, arrows and a sideways swipe step, a click opens the product | the catalogue; the owner's picks for laptops, routers and cameras: `PICKS` |
+| 3 · Now showing | `Cards.tsx › Reels` | One card for each of twelve sections (`REEL_ORDER`), each playing its own products one after another: the photo arrives with a pop inside a turning ring, with brand, name and price. The clip waits while the pointer is on the card; marks under it jump to a product, arrows and a sideways swipe step, a click opens the product | the catalogue; the owner's picks for laptops, routers and cameras: `PICKS` |
 | 4 · Tapes | `Scenes.tsx › Tapes` | Two bands of lettering crossing | strings |
 | 5 · Logos (`#brands`) | `Scenes.tsx › Logos` | Every brand as its logo, in two bands that never stop | catalogue brands + `LOGO_FILES`; a brand without a logo file is set in type |
 | 6 · Wall (`#offers`) | `Scenes.tsx › Wall` | Product photos in three bands that never stop, seen at an angle, red stage lights wandering over them; the number of products counting up; the way to all of them | the catalogue |
@@ -49,7 +49,8 @@ The four ids are the ones the header and footer link to — keep them.
   multiplied too (the Z and the ring show through it). Keep stacking contexts out
   from between the photo and the stage, or the white box comes back.
 - A reel's products: `PICKS` where the owner chose them, else five spread evenly
-  across the section. A section added to the catalogue gets a reel by itself.
+  across the section. Only the sections listed in `REEL_ORDER` get a reel (the store has
+  twenty sections since A-33); add a section's id there to give it one.
 - **How the two card blocks play** (A-29): each opens when it first comes on screen —
   a red and then a black panel wipe off card after card while the cards settle into
   place (`useOpening`: `blockArmed` covers, `blockOn` plays). Then a highlight walks

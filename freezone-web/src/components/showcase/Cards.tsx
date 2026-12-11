@@ -152,8 +152,11 @@ const PICKS: Readonly<Record<string, readonly string[]>> = {
   net: ["FZ-107", "FZ-108", "FZ-110", "FZ-114", "FZ-106"],
   cctv: ["FZ-179", "FZ-182", "FZ-021", "FZ-004", "FZ-199"],
 };
-/** The order the reels stand in; a section missing from the catalogue is skipped, one not listed here comes last. */
-const REEL_ORDER: readonly string[] = ["cctv", "pc", "net", "audio", "smart", "fire", "access", "dash"];
+/**
+ * The sections that get a reel, in order (three rows of four); a section missing from the
+ * catalogue is skipped. The store has twenty sections since A-33, too many for one block.
+ */
+const REEL_ORDER: readonly string[] = ["cctv", "pc", "net", "audio", "smart", "fire", "access", "dash", "parts", "screens", "peri", "storage"];
 const REEL_SIZE = 5;
 /** How long one product stays. */
 const REEL_MS = 3200;
@@ -173,11 +176,10 @@ export function Reels({ catalog }: { catalog: SiteCatalog }) {
   const t = useTranslations("Showcase");
   const tSite = useTranslations("Site");
   const cats = useMemo(() => {
-    const rank = (id: string) => {
-      const at = REEL_ORDER.indexOf(id);
-      return at < 0 ? REEL_ORDER.length : at;
-    };
-    return [...catalog.cats].filter((c) => catalog.products.some((p) => p.cat === c.id)).sort((a, b) => rank(a.id) - rank(b.id));
+    const rank = (id: string) => REEL_ORDER.indexOf(id);
+    return [...catalog.cats]
+      .filter((c) => rank(c.id) >= 0 && catalog.products.some((p) => p.cat === c.id))
+      .sort((a, b) => rank(a.id) - rank(b.id));
   }, [catalog]);
 
   const ref = useRef<HTMLElement>(null);
