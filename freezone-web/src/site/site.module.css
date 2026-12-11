@@ -1268,6 +1268,22 @@ a.footLine {
   gap: 14px;
   padding-top: 16px;
   border-top: 1px solid #e7e5e4;
+  /* Rows well below the screen are skipped by the browser until they come near
+     (the list opens with some twenty of them); each keeps its last drawn height.
+     The room around the cards lets a lifted card's shadow show (a skipped-able
+     row clips what reaches outside it). */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 560px;
+  padding-inline: 14px;
+  padding-bottom: 22px;
+  margin-inline: -14px;
+  margin-bottom: -22px;
+}
+
+@media (max-width: 640px) {
+  .brandSection {
+    contain-intrinsic-block-size: auto 1080px;
+  }
 }
 
 .brandHead {

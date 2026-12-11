@@ -20,22 +20,41 @@ import styles from "./Showcase.module.css";
 
 /* ── A card that turns toward the mouse ─────────────────────────────────── */
 
-/** The card leans toward the mouse (set as CSS variables on the card — no re-render). */
+/**
+ * The card leans toward the mouse, and a soft light follows it across. Set at
+ * most once a frame, as properties that only the card (the tilt) and the light
+ * (where it is) read — registered in Showcase.module.css so they do not pass
+ * down to everything inside the card, which would have the browser restyle
+ * the whole card on every move. No re-render.
+ */
+const leaning = new WeakMap<HTMLElement, { x: number; y: number; raf: number }>();
+
 function lean(e: ReactPointerEvent<HTMLElement>) {
   if (e.pointerType !== "mouse") return;
   const el = e.currentTarget;
   const r = el.getBoundingClientRect();
-  const px = (e.clientX - r.left) / r.width;
-  const py = (e.clientY - r.top) / r.height;
-  el.style.setProperty("--ry", `${((px - 0.5) * 7).toFixed(2)}deg`);
-  el.style.setProperty("--rx", `${((0.5 - py) * 6).toFixed(2)}deg`);
-  el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-  el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+  const at = leaning.get(el) ?? { x: 0, y: 0, raf: 0 };
+  at.x = (e.clientX - r.left) / r.width;
+  at.y = (e.clientY - r.top) / r.height;
+  leaning.set(el, at);
+  if (at.raf) return;
+  at.raf = requestAnimationFrame(() => {
+    at.raf = 0;
+    el.style.setProperty("--tilt-y", `${((at.x - 0.5) * 7).toFixed(2)}deg`);
+    el.style.setProperty("--tilt-x", `${((0.5 - at.y) * 6).toFixed(2)}deg`);
+    const shine = el.querySelector<HTMLElement>("[data-shine]");
+    shine?.style.setProperty("--shine-x", `${(at.x * r.width).toFixed(0)}px`);
+    shine?.style.setProperty("--shine-y", `${(at.y * r.height).toFixed(0)}px`);
+  });
 }
 
 function rest(e: ReactPointerEvent<HTMLElement>) {
-  e.currentTarget.style.setProperty("--ry", "0deg");
-  e.currentTarget.style.setProperty("--rx", "0deg");
+  const el = e.currentTarget;
+  const at = leaning.get(el);
+  if (at?.raf) cancelAnimationFrame(at.raf);
+  leaning.delete(el);
+  el.style.setProperty("--tilt-y", "0deg");
+  el.style.setProperty("--tilt-x", "0deg");
 }
 
 /* ── How a block of cards opens, and the highlight that walks through it ─── */
@@ -127,7 +146,7 @@ export function Sections() {
             </span>
             {/* Decoration only — static, generated markup (generated/sectionScenes.ts), never user data. */}
             <span className={styles.vcardScene} aria-hidden="true" dangerouslySetInnerHTML={SCENE_HTML[c.key]} />
-            <span className={styles.cardShine} aria-hidden="true" />
+            <span className={styles.cardShine} data-shine="" aria-hidden="true" />
             {/* How far through its loop the clip is. */}
             <span className={styles.vcardBar} aria-hidden="true">
               <i />
@@ -360,7 +379,7 @@ function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; 
           </button>
         ))}
       </div>
-      <span className={styles.cardShine} aria-hidden="true" />
+      <span className={styles.cardShine} data-shine="" aria-hidden="true" />
       <CardFx />
     </div>
   );

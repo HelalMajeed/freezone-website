@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { domAnimation, LazyMotion, m, useMotionValue, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useTranslations } from "@/i18n/hooks";
 import { useCatalog } from "@/site/catalog";
 import { InLayer } from "@/site/layer";
+import { useOffscreenPause } from "@/site/offscreen";
 import { placeScroll } from "@/site/smooth";
 import { Reels, Sections } from "./Cards";
 import { Cinema } from "./Cinema";
@@ -43,6 +44,19 @@ export default function Showcase({ play, onReady }: { play: boolean; onReady: ()
   const { data: catalog } = useCatalog();
   const t = useTranslations("Showcase");
   const [tape, toggleTape] = useTape();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useOffscreenPause(rootRef);
+  /*
+   * Once the whole page has been laid out at least once (so every block knows its
+   * size), blocks far off screen are skipped by the browser altogether (.cvOn in the
+   * stylesheet): no styles, no layers, no painting until they come near.
+   */
+  const [cvOn, setCvOn] = useState(false);
+  useEffect(() => {
+    if (!catalog) return;
+    const id = window.setTimeout(() => setCvOn(true), 1200);
+    return () => window.clearTimeout(id);
+  }, [catalog]);
 
   useEffect(() => {
     onReady();
@@ -50,7 +64,7 @@ export default function Showcase({ play, onReady }: { play: boolean; onReady: ()
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <div className={styles.root}>
+      <div ref={rootRef} className={`${styles.root} ${cvOn ? styles.cvOn : ""}`}>
         <Progress />
         <Cinema play={play} tape={tape} onTape={toggleTape} />
         <Sections />

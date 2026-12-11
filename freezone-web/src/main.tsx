@@ -14,8 +14,10 @@ import "./theme/adaptive-density.css";
 import "./theme/mobile-layout.css";
 import "./theme/responsive-system.css";
 import "./globals.css";
+import "./site/offscreen.css";
 import "@/i18n/i18n";
 import { FREEZONE_FAVICON } from "@/lib/brand-assets";
+import { fetchCatalogData } from "@/site/catalog";
 
 function ensureFavicon() {
   const href = FREEZONE_FAVICON;
@@ -31,6 +33,9 @@ function ensureFavicon() {
 }
 
 ensureFavicon();
+
+/* The storefront's pages all read the catalogue: start fetching it now, side by side with the page's own code. */
+if (!/^\/(admin|dashboard)(\/|$)/.test(window.location.pathname)) void fetchCatalogData();
 
 const queryClient = new QueryClient({
   defaultOptions: {

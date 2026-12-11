@@ -13,6 +13,7 @@ import p from "@/components/works/Projects.module.css";
 import { filtersQuery, labelOf, productImage, useCatalog } from "./catalog";
 import { WHATSAPP_DISPLAY, whatsappLink } from "./contact";
 import { WhatsAppIcon } from "./icons";
+import { useOffscreenPause } from "./offscreen";
 
 const ACCENTS = WORKS.map((x) => x.accent);
 
@@ -36,10 +37,13 @@ export default function ProjectsPage() {
   const t = useTranslations("Works");
   const tSite = useTranslations("Site");
   const locale = useLocale();
+  const rootRef = useRef<HTMLDivElement>(null);
+  /* The software chapter is tall: its parts pause one by one. */
+  useOffscreenPause(rootRef, ":scope > section > *");
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <div className={`${w.page} ${p.root}`}>
+      <div ref={rootRef} className={`${w.page} ${p.root}`}>
         <Seo title={tSite("seoProjectsTitle")} description={tSite("seoProjectsDesc")} canonicalPath={`/${locale}/projects`} />
         <Hero />
         <Systems />

@@ -25,6 +25,34 @@
   overflow-x: clip;
 }
 
+/*
+ * The blocks that keep everything they draw inside their own box. Once the page
+ * has been laid out (Showcase.tsx › cvOn), a block far off screen is skipped by
+ * the browser altogether — no styles, no layers, no painting — and drawn again
+ * as it comes near. It keeps the height it was last drawn at, so the page's
+ * length and the section links do not move. (The bands, the slashes and the
+ * Aswar scene reach over their neighbours, so they are always drawn.)
+ */
+.root > .cine,
+.root > .block,
+.root > .logos,
+.root > .wall,
+.root > .projects,
+.root > .finale,
+.root > [id="works"] {
+  contain-intrinsic-block-size: auto 900px;
+}
+
+.cvOn > .cine,
+.cvOn > .block,
+.cvOn > .logos,
+.cvOn > .wall,
+.cvOn > .projects,
+.cvOn > .finale,
+.cvOn > [id="works"] {
+  content-visibility: auto;
+}
+
 :global(html[dir="rtl"]) .root {
   --dir: -1;
 }
@@ -324,10 +352,15 @@
   height: 128%;
   max-width: none;
   object-fit: cover;
-  filter: blur(48px) saturate(1.25) brightness(0.97);
+  /* Already blurred in the picture (Cinema.tsx › FILM_GLOW). */
   opacity: 0;
   transition: opacity 1.2s ease;
   animation: fzcDrift 18s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.root .cineLight img.lit {
+  animation-play-state: running;
 }
 
 .root .cineLight img.lit,
@@ -353,12 +386,10 @@
   left: 6%;
   width: 44%;
   height: 160%;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 72%);
-  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  /* A soft cone of light, drawn by the gradient itself (no blur to work out on every frame). */
+  background: radial-gradient(ellipse 42% 78% at 50% 0%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0) 100%);
   transform-origin: 50% 0;
-  mix-blend-mode: screen;
-  filter: blur(60px);
-  opacity: 0.32;
+  opacity: 0.4;
   pointer-events: none;
   animation: fzcBeam 9s ease-in-out infinite alternate;
 }
@@ -366,7 +397,7 @@
 .cineBeamB {
   left: auto;
   right: 4%;
-  background: linear-gradient(to bottom, rgba(201, 0, 0, 0.42), rgba(201, 0, 0, 0) 72%);
+  background: radial-gradient(ellipse 42% 78% at 50% 0%, rgba(201, 0, 0, 0.42), rgba(201, 0, 0, 0.12) 55%, rgba(201, 0, 0, 0) 100%);
   animation-duration: 13s;
   animation-direction: alternate-reverse;
 }
@@ -378,7 +409,6 @@
   z-index: 5;
   width: 100%;
   height: 100%;
-  mix-blend-mode: screen;
   pointer-events: none;
 }
 
@@ -391,7 +421,6 @@
   left: 0;
   width: 34%;
   background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.13) 50%, rgba(255, 255, 255, 0));
-  mix-blend-mode: screen;
   pointer-events: none;
   animation: fzcSweep 1.1s cubic-bezier(0.5, 0, 0.2, 1) both;
 }
@@ -533,7 +562,7 @@
   max-width: none;
   translate: -50% 0;
   transform: translateX(calc(var(--pd) * var(--from, 0))) scaleY(-1);
-  filter: blur(6px) saturate(1.1);
+  /* Already soft in the picture (Cinema.tsx › FILM_FLOOR). */
   opacity: 0;
   transition: opacity 1s ease;
 }
@@ -1053,6 +1082,31 @@
   }
 }
 
+/* The card tilt and its light (Cards.tsx › lean): read only by the element they are set on. */
+@property --tilt-x {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --tilt-y {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --shine-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --shine-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* The ground every playing card stands on (the previous home's card). */
 .vcard,
 .pcard {
@@ -1064,13 +1118,12 @@
     linear-gradient(0deg, #d2d1cf 0%, #dcdbd9 9%, rgba(226, 225, 223, 0.6) 18%, rgba(226, 225, 223, 0) 26%),
     radial-gradient(60% 44% at 50% 50%, #ffffff 0%, rgba(255, 255, 255, 0) 100%), linear-gradient(180deg, #f5f5f4 0%, #f5f5f4 34%, #e7e6e4 74%);
   overflow: hidden;
-  /* The card leans toward the mouse (--rx/--ry are set in Cards.tsx). */
-  transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  /* The card leans toward the mouse (--tilt-x/--tilt-y are set in Cards.tsx). */
+  transform: perspective(1400px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
   transition:
     transform 0.6s var(--ease),
     box-shadow 0.5s var(--ease),
-    opacity 0.35s ease,
-    filter 0.35s ease;
+    opacity 0.35s ease;
 }
 
 .vcard {
@@ -1131,13 +1184,16 @@
   display: contents;
 }
 
-/* A soft light on the card where the mouse is. */
+/* A soft light on the card where the mouse is: one round glow, moved (not redrawn) as the mouse moves. */
 .cardShine {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   z-index: 3;
-  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 42%);
-  mix-blend-mode: soft-light;
+  width: 90%;
+  aspect-ratio: 1 / 1;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 62%);
+  translate: calc(var(--shine-x) - 50%) calc(var(--shine-y) - 50%);
   opacity: 0;
   transition: opacity 0.4s ease;
   pointer-events: none;
@@ -1182,8 +1238,7 @@
   /* The card under the mouse has the floor: the others step back. */
   .secGrid:has(.vcard:hover) .vcard:not(:hover),
   .reelGrid:has(.pcard:hover) .pcard:not(:hover) {
-    opacity: 0.5;
-    filter: saturate(0.35);
+    opacity: 0.45;
   }
 }
 
@@ -1359,10 +1414,9 @@
   touch-action: pan-y;
   /* How much of the stage's height the photo takes; the words get the rest. */
   --pic: 70cqh;
-  /* The catalogue's photos stand on white. Everything on the stage is laid
-     onto the card multiplied, so that white takes the card's own colour (the
-     photo is multiplied too, so the Z and the ring show through it). */
-  mix-blend-mode: multiply;
+  /* The catalogue's photos stand on white: the photo itself is laid onto the card
+     multiplied (.pcardPic img), so that white takes the card's colour and the Z
+     and the ring show through it. The Z and the ring are see-through already. */
 }
 
 /* The logo's Z, large and faint behind the product, drifting a little. */
@@ -2612,28 +2666,23 @@
   }
 }
 
+/* Stretched wide, snapping in, then thrown at the viewer — only scale and fade, which the graphics chip does by itself. */
 @keyframes fzTitle {
   0% {
     opacity: 0;
-    scale: 0.55;
-    letter-spacing: 0.35em;
-    filter: blur(12px);
+    scale: 1.6 0.55;
   }
   28% {
     opacity: 1;
     scale: 1;
-    letter-spacing: -0.02em;
-    filter: blur(0);
   }
   68% {
     opacity: 0.9;
     scale: 1.1;
-    filter: blur(0);
   }
   100% {
     opacity: 0;
     scale: 1.9;
-    filter: blur(10px);
   }
 }
 
@@ -2760,15 +2809,10 @@
   from {
     opacity: 0;
     transform: translateX(calc(var(--dir) * -45%)) skewX(-12deg);
-    filter: blur(10px);
-  }
-  60% {
-    filter: blur(0);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 
@@ -2776,12 +2820,10 @@
   from {
     opacity: 0;
     transform: scale(1.7);
-    filter: blur(14px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: blur(0);
   }
 }
 

@@ -7,6 +7,7 @@ import { filtersQuery, labelOf, useCatalog } from "./catalog";
 import { CartIcon, ChevronDownIcon, HeartIcon, MenuIcon, SearchIcon } from "./icons";
 import { useSitePrefs } from "./prefs";
 import { useSiteUi } from "./ui";
+import { onPageScroll } from "./offscreen";
 import styles from "./site.module.css";
 
 type MenuKey = "sections" | "brands";
@@ -89,12 +90,7 @@ export function SiteHeader() {
   }, [menu, now]);
 
   /** A hairline under the bar becomes a soft shadow once the page has moved. */
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  useEffect(() => onPageScroll((y) => setScrolled(y > 8)), []);
 
   const list = `/${locale}/products`;
   const onProducts = location.pathname.startsWith(list) || location.pathname.startsWith(`/${locale}/product/`);

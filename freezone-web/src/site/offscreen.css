@@ -1,0 +1,7 @@
+/* A block marked data-off is well off screen (src/site/offscreen.ts): nothing in it moves until it comes back. */
+[data-off],
+[data-off] *,
+[data-off] *::before,
+[data-off] *::after {
+  animation-play-state: paused !important;
+}

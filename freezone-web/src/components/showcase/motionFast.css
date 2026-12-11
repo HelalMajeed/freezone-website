@@ -1,0 +1,163 @@
+/*
+ * Faster versions of the banner films' generated motion
+ * (home-v2/generated/homeMotion.css, which is regenerated from the design and
+ * not edited by hand). Loaded after it, so the keyframes and rules here win.
+ *
+ * The look stays; what changes is how it is drawn. Blurs, brightness and
+ * moving masks over a whole screen had the browser repaint the picture on
+ * every frame — the main reason the first screen stuttered. Here the same
+ * moments are made of movement and fades, which the graphics chip does by
+ * itself, and darkening or lightening is a black or white veil that fades.
+ */
+
+/* Films that are not playing: not drawn, and nothing in them runs. */
+.fzh-bn.fzh-bn-off {
+  visibility: hidden;
+}
+
+.fzh-bn.fzh-bn-off * {
+  animation: none !important;
+}
+
+/* ── The veil used to darken or lighten a film or a layer ──────────────────── */
+
+.fzh-bn::after,
+.fzh-rk1::after,
+.fzh-rk2::after,
+.fzh-rk3::after,
+.fzh-rk4::after,
+.fzh-rk5::after,
+.fzh-rk6::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A film comes into focus: it settles from a little too close, out of the dark (or the glare). */
+@keyframes fzh-rk1 { from { transform: scale(1.07); } 72% { transform: scale(1.006); } to { transform: none; } }
+@keyframes fzh-rk2 { from { transform: scale(1.07); } 72% { transform: scale(1.006); } to { transform: none; } }
+@keyframes fzh-rk3 { from { transform: scale(1.07); } 72% { transform: scale(1.006); } to { transform: none; } }
+@keyframes fzh-rk4 { from { transform: scale(1.07); } 72% { transform: scale(1.006); } to { transform: none; } }
+@keyframes fzh-rk5 { from { transform: scale(1.07); } 72% { transform: scale(1.006); } to { transform: none; } }
+@keyframes fzh-rk6 { from { transform: scale(1.07); } 72% { transform: scale(1.006); } to { transform: none; } }
+
+@keyframes fzh-veil-dark { from { opacity: 0.62; } 50% { opacity: 0.19; } 72%, to { opacity: 0; } }
+@keyframes fzh-veil-glare { from { opacity: 0.16; } 50% { opacity: 0.05; } to { opacity: 0; } }
+
+.fzh-bn-on .fzh-rk1::after,
+.fzh-bn-on .fzh-rk3::after,
+.fzh-bn-on .fzh-rk4::after {
+  animation: fzh-veil-dark 1.15s cubic-bezier(0.3, 0, 0.2, 1) 0.06s both;
+}
+
+.fzh-bn-on .fzh-rk2::after,
+.fzh-bn-on .fzh-rk5::after,
+.fzh-bn-on .fzh-rk6::after {
+  background: #fff;
+  animation: fzh-veil-glare 1s cubic-bezier(0.3, 0, 0.2, 1) 0.06s both;
+}
+
+/* ── The cuts: the film leaving dims under a veil instead of a brightness filter ── */
+
+@keyframes fzh-o1 { to { transform: translateX(-5%) scale(1.05); } }
+@keyframes fzh-o2 { to { transform: scale(0.93); } }
+@keyframes fzh-o3 { to { transform: scale(1.2); } }
+@keyframes fzh-o4 { to { transform: scale(1.05); } }
+@keyframes fzh-o5 { from { transform: none; } to { transform: translateX(-100%) skewX(-12deg); } }
+@keyframes fzh-o6 { from { transform: rotateY(0deg); } 85% { opacity: 1; } to { transform: rotateY(86deg); opacity: 0; } }
+@keyframes fzh-t5 { from { transform: translateX(100%) skewX(-12deg); } to { transform: none; } }
+@keyframes fzh-t6 { from { transform: scale(0.9); } to { transform: none; } }
+
+@keyframes fzh-dim-40 { to { opacity: 0.4; } }
+@keyframes fzh-dim-50 { to { opacity: 0.5; } }
+@keyframes fzh-dim-65 { to { opacity: 0.65; } }
+@keyframes fzh-undim-55 { from { opacity: 0.55; } to { opacity: 0; } }
+
+.fzh-bn-o1::after { animation: fzh-dim-40 1.05s cubic-bezier(0.55, 0, 0.15, 1) both; }
+.fzh-bn-o2::after { animation: fzh-dim-50 1.15s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.fzh-bn-o3::after { animation: fzh-dim-40 1.15s cubic-bezier(0.5, 0, 0.5, 1) both; }
+.fzh-bn-o4::after { animation: fzh-dim-50 1.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.fzh-bn-o6::after { animation: fzh-dim-65 1.15s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.fzh-bn-t6::after { animation: fzh-undim-55 1.15s cubic-bezier(0.3, 0.6, 0.2, 1) both; }
+
+/* ── Layers inside a film ───────────────────────────────────────────────────── */
+
+/* The pulse on a product as its film plays: a swell, without the flash of light. */
+@keyframes fzh-wave { 0%, 13%, 100% { transform: none; } 6% { transform: scale(1.055); } }
+
+/* Things coming into focus arrive from close up instead of from a blur. */
+@keyframes fzh-focus { from { opacity: 0; transform: translateY(5%) scale(1.14); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+
+/* The colour shifts of the ROG film play once per showing instead of over and over. */
+.fzh-bn-on .fzh-hue3,
+.fzh-bn-out .fzh-hue3,
+.fzh-bn-on .fzh-rgb,
+.fzh-bn-out .fzh-rgb {
+  animation-iteration-count: 1;
+}
+
+/*
+ * The light that runs across each film (fzh-rl1…6). It used to be a bright copy
+ * of the film seen through a moving slot (a moving mask, repainted every frame).
+ * Cinema.tsx now wraps the copy: the slot (.fzh-rlb, the mask standing still in
+ * it) slides across, and the copy inside slides back by the same amount, so the
+ * light passes over a picture that stays where it is — two plain moves.
+ * 117.66 % = how far the slot travels, (100 % − its width) × (end − start).
+ */
+.fzh-rlb {
+  overflow: hidden;
+}
+
+.fzh-rlb.fzh-rl1,
+.fzh-rlb.fzh-rl4 {
+  -webkit-mask-position: -21.44% 0;
+  mask-position: -21.44% 0;
+}
+
+.fzh-rlb.fzh-rl2,
+.fzh-rlb.fzh-rl6 {
+  -webkit-mask-position: -23.54% 0;
+  mask-position: -23.54% 0;
+}
+
+.fzh-rlb.fzh-rl3 {
+  -webkit-mask-position: 121.44% 0;
+  mask-position: 121.44% 0;
+}
+
+.fzh-rlb.fzh-rl5 {
+  -webkit-mask-position: 124.64% 0;
+  mask-position: 124.64% 0;
+}
+
+@keyframes fzh-rl1 { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(117.66%); } }
+@keyframes fzh-rl2 { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(117.66%); } }
+@keyframes fzh-rl3 { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(-117.66%); } }
+@keyframes fzh-rl4 { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(117.66%); } }
+@keyframes fzh-rl5 { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(-117.66%); } }
+@keyframes fzh-rl6 { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateX(117.66%); } }
+@keyframes fzh-rli-back { from { transform: none; } to { transform: translateX(-117.66%); } }
+@keyframes fzh-rli-fore { from { transform: none; } to { transform: translateX(117.66%); } }
+
+/* The copy inside takes the slot's timing and runs the other way. */
+.fzh-rlb > .fzh-rli {
+  animation: inherit;
+  animation-name: fzh-rli-back;
+}
+
+.fzh-rlb.fzh-rl3 > .fzh-rli,
+.fzh-rlb.fzh-rl5 > .fzh-rli {
+  animation-name: fzh-rli-fore;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fzh-bn::after,
+  .fzh-bn *::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

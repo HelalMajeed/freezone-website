@@ -78,26 +78,46 @@ export function prepareCatalog(raw: RawCatalog): SiteCatalog {
   const catById = new Map(raw.cats.map((c) => [c.id, c]));
   const subById = new Map(raw.subs.map((s) => [s.id, s]));
   const byId = new Map(raw.products.map((p) => [p.id, p]));
-  const findText = new Map<string, string>();
-  for (const p of raw.products) {
-    const sub = subById.get(p.sub);
-    const cat = catById.get(p.cat);
-    findText.set(
-      p.id,
-      searchKey(
-        [p.nameAr, p.nameEn, p.model, p.kindAr, p.kindEn, p.brand, sub?.ar, sub?.en, cat?.ar, cat?.en, p.id].join(" "),
-      ),
-    );
-  }
-  return { ...raw, byId, catById, subById, findText };
+  /* The search text of four thousand products is written the first time someone searches, not while the page opens. */
+  let findText: Map<string, string> | null = null;
+  return {
+    ...raw,
+    byId,
+    catById,
+    subById,
+    get findText() {
+      if (findText) return findText;
+      findText = new Map();
+      for (const p of raw.products) {
+        const sub = subById.get(p.sub);
+        const cat = catById.get(p.cat);
+        findText.set(
+          p.id,
+          searchKey(
+            [p.nameAr, p.nameEn, p.model, p.kindAr, p.kindEn, p.brand, sub?.ar, sub?.en, cat?.ar, cat?.en, p.id].join(" "),
+          ),
+        );
+      }
+      return findText;
+    },
+  };
+}
+
+/** Starts fetching the catalogue (once); main.tsx calls this before the first page is drawn. */
+export function fetchCatalogData() {
+  return import("./data/catalog.json");
 }
 
 async function loadCatalog(): Promise<SiteCatalog> {
-  const mod = await import("./data/catalog.json");
+  const mod = await fetchCatalogData();
   return prepareCatalog(mod.default as unknown as RawCatalog);
 }
 
-/** The whole catalogue (one cached chunk, about 320 KB compressed). */
+/**
+ * The whole catalogue (one cached chunk, about 220 KB compressed, read with JSON.parse). Every
+ * prerendered page names it in its head so the browser fetches it alongside the
+ * site's code (scripts/prerender.mjs › earlyFetch); main.tsx starts it too.
+ */
 export function useCatalog() {
   return useQuery({ queryKey: ["site-catalog"], queryFn: loadCatalog, staleTime: Infinity, gcTime: Infinity });
 }

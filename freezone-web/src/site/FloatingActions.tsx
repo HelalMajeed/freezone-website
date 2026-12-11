@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { whatsappLink } from "./contact";
 import { ArrowUpIcon, WhatsAppIcon } from "./icons";
+import { onPageScroll } from "./offscreen";
 import { scrollToTarget } from "./smooth";
 import styles from "./site.module.css";
 
@@ -16,15 +17,12 @@ export function FloatingActions() {
 
   useEffect(() => {
     let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
+    return onPageScroll((y) => {
       if (y < 700) setFar(false);
       else if (y < last - 4) setFar(true);
       else if (y > last + 4) setFar(false);
       last = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    });
   }, []);
 
   /** The order and contact pages already end in a WhatsApp button of their own. */

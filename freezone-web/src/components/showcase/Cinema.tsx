@@ -4,6 +4,7 @@ import { Link } from "@/navigation";
 import { useTranslations } from "@/i18n/hooks";
 import { HERO_NAMES, HERO_SCENES } from "@/components/home-v2/generated/heroScenes";
 import "@/components/home-v2/generated/homeMotion.css";
+import "./motionFast.css";
 import { isRtl } from "./parts";
 import styles from "./Showcase.module.css";
 
@@ -21,10 +22,15 @@ const FILM_LINKS: readonly string[] = [
   "/products?brand=EZVIZ",
 ];
 
-/** The wide set behind each film — also used, blurred, as the light that fills the screen around it. */
-const FILM_SETS: readonly string[] = ["1-sunell", "2-servers", "3-rog", "4-aswar", "5-epson", "6-ezviz"].map(
-  (name) => `/home-v2/hero/${name}_wide.webp`,
-);
+const SET_NAMES = ["1-sunell", "2-servers", "3-rog", "4-aswar", "5-epson", "6-ezviz"] as const;
+/**
+ * The wide set behind each film, already out of focus, as the light that fills
+ * the hall around the screen (`_glow`, 360 px wide) and its reflection on the
+ * floor (`_floor`, half size). The blur is in the pictures: blurring a whole
+ * screen in the browser, frame after frame, was the heaviest thing on the page.
+ */
+const FILM_GLOW: readonly string[] = SET_NAMES.map((name) => `/home-v2/hero/${name}_glow.webp`);
+const FILM_FLOOR: readonly string[] = SET_NAMES.map((name) => `/home-v2/hero/${name}_floor.webp`);
 
 /**
  * The film is shown larger than most screens are wide, and the camera moves
@@ -47,7 +53,24 @@ const FILM_PAN: readonly (readonly [number, number])[] = [
  * start all its movement over, on every redraw of the scene (a cut, the mouse
  * entering the chapter bar). The same object every time leaves the film alone.
  */
-const FILM_HTML: readonly { __html: string }[] = HERO_SCENES.map((html) => ({ __html: html }));
+const FILM_HTML: readonly { __html: string }[] = HERO_SCENES.map((html) => ({ __html: slideTheLight(html) }));
+
+/**
+ * The light that runs across a film (fzh-rl1…6) is a bright copy of the film
+ * behind a moving slot. Drawn as generated, the slot (a mask) moves and the
+ * picture is repainted every frame; wrapped like this, the slot is an element
+ * that slides and the copy inside slides back, which costs nothing to draw
+ * (motionFast.css). The copy fills the slot exactly where it stood before.
+ */
+function slideTheLight(html: string): string {
+  return html.replace(
+    /<img ([^>]*?)class="(fzh-rl\d)"([^>]*?) style="([^"]*)"([^>]*)>/g,
+    (_all, before: string, cls: string, mid: string, style: string, after: string) =>
+      `<span class="${cls} fzh-rlb" aria-hidden="true" style="${style}">` +
+      `<img ${before}class="fzh-rli"${mid} style="position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block"${after}>` +
+      `</span>`,
+  );
+}
 
 const panOf = (film: number) => ({ "--from": FILM_PAN[film]?.[0] ?? 0, "--to": FILM_PAN[film]?.[1] ?? 0 }) as React.CSSProperties;
 
@@ -250,7 +273,7 @@ export function Cinema({
     >
       {/* The hall: each film's set, blurred, fills the screen behind the film itself. */}
       <div className={styles.cineLight} aria-hidden="true">
-        {FILM_SETS.map((src, k) =>
+        {FILM_GLOW.map((src, k) =>
           mounted.has(k) ? <img key={src} src={src} alt="" decoding="async" className={k === slide && play ? styles.lit : ""} /> : null,
         )}
       </div>
@@ -353,7 +376,7 @@ export function Cinema({
         </div>
         {/* The floor under the screen: the set again, upside down and soft. */}
         <div className={styles.cineFloor} aria-hidden="true">
-          {FILM_SETS.map((src, k) =>
+          {FILM_FLOOR.map((src, k) =>
             mounted.has(k) ? (
               <img
                 key={src}

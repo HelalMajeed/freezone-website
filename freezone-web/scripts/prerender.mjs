@@ -29,7 +29,7 @@
  * - PRERENDER_SKIP=1            — skip entirely (local/dev builds).
  * - VITE_PUBLIC_SITE_URL        — canonical site origin (default freezone-iq.com).
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -122,12 +122,27 @@ export function headBlock({ title, description, path: routePath, ogType = "websi
   return lines.join("\n    ");
 }
 
+/**
+ * Files the page will ask for as soon as its code runs, named in the head so the
+ * browser fetches them at once, side by side with the code: the catalogue (every
+ * storefront page reads it) and, on a product page, its main picture.
+ */
+let earlyFetch = [];
+
+function preloadLines(meta) {
+  const lines = [...earlyFetch];
+  if (meta.ogType === "product" && meta.image) {
+    lines.push(`<link rel="preload" as="image" href="${esc(meta.image)}" fetchpriority="high" />`);
+  }
+  return lines;
+}
+
 function renderRoute(template, locale, meta) {
   let html = template;
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${locale}"${locale === "ar" ? ' dir="rtl"' : ""}`);
   /** Drop the static dev <title> and inject the per-route head block. */
   html = html.replace(/<title>[\s\S]*?<\/title>/, "");
-  html = html.replace("</head>", `  ${headBlock(meta)}\n  </head>`);
+  html = html.replace("</head>", `  ${[...preloadLines(meta), headBlock(meta)].join("\n    ")}\n  </head>`);
   return html;
 }
 
@@ -268,6 +283,10 @@ async function main() {
     throw new Error("dist/index.html not found — run vite build first.");
   }
   const template = await readFile(indexPath, "utf8");
+  /** The catalogue's code file (src/site/data/catalog.json, built as its own chunk). */
+  const catalogChunk = (await readdir(path.join(DIST, "assets"))).find((f) => /^catalog-[\w-]+\.js$/.test(f));
+  if (!catalogChunk) throw new Error("dist/assets has no catalog-*.js chunk — the catalogue would not be fetched early.");
+  earlyFetch = [`<link rel="modulepreload" crossorigin href="/assets/${catalogChunk}" />`];
 
   const catalog = await loadCatalog();
   const failures = await checkCatalog(catalog);

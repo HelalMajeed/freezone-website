@@ -205,16 +205,27 @@ const LOGO_FILES: Record<string, LogoFile> = {
 /** Brands the showroom supplies on request that the catalogue does not list: their logos open the contact page. */
 const ON_REQUEST = ["Grandstream", "Epson", "PlayStation"] as const;
 
+/** How many brands ride the two bands: those with a logo first, then the ones with the most products. */
+const BAND_BRANDS = 40;
+
 /**
- * Every brand as its logo, in two bands running opposite ways. A catalogue brand
- * opens its products; a brand supplied on request opens the contact page with
- * the question started.
+ * The store's brands as logos, in two bands running opposite ways: those with a
+ * logo file, then the brands with the most products (there are over two hundred
+ * since A-33 — all of them made two bands some 60,000 px long; the count beside
+ * the title still counts every one). A catalogue brand opens its products; a
+ * brand supplied on request opens the contact page with the question started.
  */
 export function Logos({ catalog }: { catalog: SiteCatalog }) {
   const t = useTranslations("Showcase");
   const tHome = useTranslations("HomeV2");
   const rows = useMemo(() => {
-    const listed = catalog.brands.filter(Boolean).map((name) => ({ name, listed: true }));
+    const many = new Map<string, number>();
+    for (const p of catalog.products) if (p.brand) many.set(p.brand, (many.get(p.brand) ?? 0) + 1);
+    const listed = catalog.brands
+      .filter(Boolean)
+      .sort((a, b) => Number(Boolean(LOGO_FILES[b])) - Number(Boolean(LOGO_FILES[a])) || (many.get(b) ?? 0) - (many.get(a) ?? 0))
+      .slice(0, BAND_BRANDS)
+      .map((name) => ({ name, listed: true }));
     const all = [...listed, ...ON_REQUEST.filter((name) => !catalog.brands.includes(name)).map((name) => ({ name, listed: false }))];
     return [all.filter((_, k) => k % 2 === 0), all.filter((_, k) => k % 2 === 1)];
   }, [catalog]);
