@@ -9,6 +9,7 @@ import { CheckIcon, ChevronDownIcon, InstagramIcon, PinIcon, WhatsAppIcon } from
 import { provinceName } from "./order";
 import { useSitePrefs } from "./prefs";
 import styles from "./site.module.css";
+import { reveal, Words } from "./reveal";
 
 type Topic = "question" | "quote";
 
@@ -84,7 +85,7 @@ export default function ContactPage() {
     <section className={styles.page}>
       <Seo title={t("seoContactTitle")} description={t("seoContactDesc")} canonicalPath={`/${locale}/contact`} />
       <div className={`${styles.wrap} ${styles.pageStack}`}>
-        <nav className={styles.crumbs} aria-label={t("breadcrumb")}>
+        <nav className={styles.crumbs} aria-label={t("breadcrumb")} {...reveal(0, "side")}>
           <RouterLink to={`/${locale}`}>{t("home")}</RouterLink>
           <span aria-hidden="true">/</span>
           <span className={styles.crumbNow} aria-current="page">
@@ -93,12 +94,16 @@ export default function ContactPage() {
         </nav>
 
         <div className={styles.listTitleBox}>
-          <h1 className={styles.h1}>{t("navContact")}</h1>
-          <p className={styles.lead}>{t("contactLead")}</p>
+          <h1 className={styles.h1}>
+            <Words text={t("navContact")} />
+          </h1>
+          <p className={styles.lead} {...reveal(2)}>
+            {t("contactLead")}
+          </p>
         </div>
 
         <div className={styles.contactCards}>
-          <a className={styles.contactCard} href={whatsappLink(t("waHello"))} target="_blank" rel="noopener noreferrer">
+          <a className={styles.contactCard} href={whatsappLink(t("waHello"))} target="_blank" rel="noopener noreferrer" {...reveal(0, "pop")}>
             <span className={styles.contactIcon}>
               <WhatsAppIcon size={24} />
             </span>
@@ -110,7 +115,7 @@ export default function ContactPage() {
             </span>
             <span className={styles.contactGo}>{t("contactChat")}</span>
           </a>
-          <a className={styles.contactCard} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+          <a className={styles.contactCard} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" {...reveal(1, "pop")}>
             <span className={styles.contactIcon}>
               <InstagramIcon size={24} />
             </span>
@@ -121,7 +126,7 @@ export default function ContactPage() {
               </bdi>
             </span>
           </a>
-          <div className={styles.contactCard}>
+          <div className={styles.contactCard} {...reveal(2, "pop")}>
             <span className={styles.contactIcon}>
               <PinIcon size={24} />
             </span>
@@ -133,7 +138,7 @@ export default function ContactPage() {
         </div>
 
         <div className={styles.checkout}>
-          <form className={styles.panel} noValidate onSubmit={submit}>
+          <form className={styles.panel} noValidate onSubmit={submit} {...reveal(0)}>
             <h2 className={styles.panelTitle}>{t("contactFormTitle")}</h2>
 
             <div role="radiogroup" aria-label={t("topicLabel")} className={styles.choiceRow}>
@@ -256,11 +261,11 @@ export default function ContactPage() {
             ) : null}
           </form>
 
-          <aside id="how-to-order" className={`${styles.panel} ${styles.summary}`}>
+          <aside id="how-to-order" className={`${styles.panel} ${styles.summary}`} {...reveal(1)}>
             <h2 className={styles.panelTitle}>{t("howTitle")}</h2>
             <ol className={styles.howList}>
               {steps.map((s, i) => (
-                <li key={s.title} className={styles.howItem}>
+                <li key={s.title} className={styles.howItem} {...reveal(i + 1, "side")}>
                   <span className={styles.stepNum} dir="ltr">
                     {i + 1}
                   </span>

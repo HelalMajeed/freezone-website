@@ -20,6 +20,7 @@ import {
 import { CheckIcon, ChevronDownIcon, ChevronIcon, CloseIcon, SearchIcon } from "./icons";
 import { useSitePrefs } from "./prefs";
 import { GhostCard, ProductCard } from "./ProductCard";
+import { reveal, Words } from "./reveal";
 import styles from "./site.module.css";
 
 /** Brand chips shown before "more brands". */
@@ -133,14 +134,18 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
   }, [filterKey]);
 
   const brandLabel = (b: string) => b || t("otherBrands");
-  const count = (list: { brand: string }[], b: string) => list.filter((p) => p.brand === b).length;
   const all = catalog.products;
-  /* With hundreds of brands the row shows the biggest ones (and the chosen one); the rest open on demand. */
-  const byCount = useMemo(() => {
+  /* Products per brand, counted once (there are hundreds of brands). */
+  const brandCount = useMemo(() => {
     const n = new Map<string, number>();
     for (const p of catalog.products) n.set(p.brand, (n.get(p.brand) ?? 0) + 1);
-    return [...catalog.brands].sort((a, b) => (n.get(b) ?? 0) - (n.get(a) ?? 0) || Number(a === "") - Number(b === ""));
+    return n;
   }, [catalog]);
+  /* With hundreds of brands the row shows the biggest ones (and the chosen one); the rest open on demand. */
+  const byCount = useMemo(
+    () => [...catalog.brands].sort((a, b) => (brandCount.get(b) ?? 0) - (brandCount.get(a) ?? 0) || Number(a === "") - Number(b === "")),
+    [catalog, brandCount],
+  );
   const brandChips = moreBrands ? byCount : byCount.filter((b, i) => i < TOP_BRANDS || b === filters.brand);
 
   const title =
@@ -194,7 +199,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
       {/* One indexable address for the whole list: filtered views point back at it. */}
       <Seo title={title} description={t("seoProductsDesc")} canonicalPath={base} />
       <div ref={stackRef} className={`${styles.wrap} ${styles.pageStack}`}>
-        <nav className={styles.crumbs} aria-label={t("breadcrumb")}>
+        <nav className={styles.crumbs} aria-label={t("breadcrumb")} {...reveal(0, "side")}>
           <RouterLink to={`/${locale}`}>{t("home")}</RouterLink>
           <span aria-hidden="true">/</span>
           <span className={styles.crumbNow} aria-current="page">
@@ -204,7 +209,9 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
 
         <div className={styles.listHead}>
           <div className={styles.listTitleBox}>
-            <h1 className={styles.h1}>{t("products")}</h1>
+            <h1 className={styles.h1}>
+              <Words text={t("products")} />
+            </h1>
             <span className={styles.count} aria-live="polite">
               {t("productCount", { count: view.list.length })}
             </span>
@@ -243,11 +250,12 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
 
         <div ref={topRef} role="group" aria-label={t("filterBrand")} className={styles.chipRow}>
           <span className={styles.chipLabel}>{t("filterBrand")}</span>
-          {["all", ...brandChips].map((b) => {
+          {["all", ...brandChips].map((b, i) => {
             const on = b === filters.brand;
             return (
               <RouterLink
                 key={b || "other"}
+                {...reveal(Math.min(i, 16), "pop")}
                 to={href({ brand: b, cat: "all", sub: "all", page: 1 })}
                 state={KEEP_SCROLL}
                 aria-current={on ? "true" : undefined}
@@ -255,7 +263,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
               >
                 <span>{b === "all" ? t("all") : brandLabel(b)}</span>
                 <span className={styles.chipNum} dir="ltr">
-                  {b === "all" ? all.length : count(all, b)}
+                  {b === "all" ? all.length : (brandCount.get(b) ?? 0)}
                 </span>
               </RouterLink>
             );
@@ -270,11 +278,12 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
         {view.ownCats.length > 1 ? (
           <div role="group" aria-label={t("filterCat")} className={styles.chipRow}>
             <span className={styles.chipLabel}>{t("filterCat")}</span>
-            {[{ id: "all", ar: "", en: "" }, ...view.ownCats].map((c) => {
+            {[{ id: "all", ar: "", en: "" }, ...view.ownCats].map((c, i) => {
               const on = c.id === view.cat;
               return (
                 <RouterLink
                   key={c.id}
+                  {...reveal(Math.min(i, 16), "pop")}
                   to={href({ cat: c.id, sub: "all", page: 1 })}
                   state={KEEP_SCROLL}
                   aria-current={on ? "true" : undefined}
@@ -293,11 +302,12 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
         {view.cat !== "all" && view.ownSubs.length > 1 ? (
           <div role="group" aria-label={t("filterSub")} className={styles.chipRow}>
             <span className={styles.chipLabel}>{t("filterSub")}</span>
-            {[{ id: "all", cat: view.cat, ar: "", en: "" }, ...view.ownSubs].map((s) => {
+            {[{ id: "all", cat: view.cat, ar: "", en: "" }, ...view.ownSubs].map((s, i) => {
               const on = s.id === filters.sub;
               return (
                 <RouterLink
                   key={s.id}
+                  {...reveal(Math.min(i, 16), "pop")}
                   to={href({ cat: view.cat, sub: s.id, page: 1 })}
                   state={KEEP_SCROLL}
                   aria-current={on ? "true" : undefined}
@@ -365,7 +375,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
           <div className={styles.sections}>
             {sections.map((s) => (
               <section key={s.key} className={styles.brandSection}>
-                <div className={styles.brandHead}>
+                <div className={styles.brandHead} {...reveal(0, "side")}>
                   <h2 className={styles.h2}>
                     <span>{s.label}</span>
                     <span className={styles.h2Count}>{t("itemsCount", { count: s.n })}</span>
@@ -376,8 +386,8 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
                   </RouterLink>
                 </div>
                 <div className={styles.grid}>
-                  {s.items.map((p) => (
-                    <ProductCard key={p.id} product={p} catalog={catalog} />
+                  {s.items.map((p, i) => (
+                    <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
                   ))}
                 </div>
               </section>
@@ -387,8 +397,8 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
 
         {!view.sectioned && shown.length > 0 ? (
           <div className={styles.grid}>
-            {shown.map((p) => (
-              <ProductCard key={p.id} product={p} catalog={catalog} />
+            {shown.map((p, i) => (
+              <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
             ))}
           </div>
         ) : null}
@@ -404,7 +414,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
         ) : null}
 
         {view.pages > 1 ? (
-          <nav className={styles.pager} aria-label={t("pagesNav")}>
+          <nav className={styles.pager} aria-label={t("pagesNav")} {...reveal(0, "pop")}>
             <RouterLink
               to={href({ page: Math.max(1, view.page - 1) })}
               aria-label={t("prevPage")}

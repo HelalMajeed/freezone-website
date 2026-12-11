@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { useAddToCart, useFavorite } from "./actions";
@@ -13,6 +13,7 @@ import {
   type SiteCatalog,
   type SiteProduct,
 } from "./catalog";
+import { flyToCart } from "./fly";
 import { CartIcon, CheckIcon, HeartIcon } from "./icons";
 import styles from "./ProductCard.module.css";
 
@@ -23,7 +24,16 @@ function priceFontSize(money: string): string {
   return `clamp(12px, calc((100cqi - 108px) / ${em.toFixed(2)}), 18px)`;
 }
 
-export function ProductCard({ product: p, catalog }: { product: SiteProduct; catalog: SiteCatalog }) {
+export function ProductCard({
+  product: p,
+  catalog,
+  index = 0,
+}: {
+  product: SiteProduct;
+  catalog: SiteCatalog;
+  /** Place in its row or grid: neighbours rise into view one after another (motion.css). */
+  index?: number;
+}) {
   const t = useTranslations("Site");
   const locale = useLocale();
   const location = useLocation();
@@ -42,9 +52,10 @@ export function ProductCard({ product: p, catalog }: { product: SiteProduct; cat
   const meta = p.brand ? `${p.brand} · ${subName}` : subName;
   const money = formatMoney(p.price);
   const isOut = p.flag === "out";
+  const media = useRef<HTMLSpanElement>(null);
 
   return (
-    <article className={styles.prod}>
+    <article className={styles.prod} data-reveal="" style={{ "--i": index % 5 } as CSSProperties}>
       <RouterLink
         to={`/${locale}/product/${p.id}`}
         /* Lets the product page send the visitor back to the list as they left it. */
@@ -52,7 +63,7 @@ export function ProductCard({ product: p, catalog }: { product: SiteProduct; cat
         className={styles.prodLink}
         aria-label={t("viewProduct", { name })}
       >
-        <span className={styles.prodMedia}>
+        <span ref={media} className={styles.prodMedia}>
           <img
             src={productImage(p.id, "small")}
             srcSet={`${productImage(p.id, "small")} 320w, ${productImage(p.id)} 640w`}
@@ -95,6 +106,7 @@ export function ProductCard({ product: p, catalog }: { product: SiteProduct; cat
             if (isOut) return;
             add(p);
             setAdded((n) => n + 1);
+            flyToCart(media.current);
           }}
         >
           {added ? <CheckIcon size={20} /> : <CartIcon size={20} />}

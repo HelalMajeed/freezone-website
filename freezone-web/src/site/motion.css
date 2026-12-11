@@ -1,0 +1,264 @@
+/*
+ * The storefront's motion (everything outside the home page, which has its own).
+ *
+ * Fast and big, and cheap to draw: every move here is position, size, turn or
+ * fade, which the graphics chip does by itself, so it stays smooth on a phone.
+ *
+ * - Reveals: an element marked data-reveal waits hidden until it scrolls into
+ *   view, then plays its entrance (reveal.ts marks it data-in). --i staggers
+ *   neighbours. The variant is the attribute's value: "" (rise), "pop", "side",
+ *   "zoom", "flip", "line".
+ * - Page change: every new page rises in, with two bars crossing the screen.
+ *
+ * Entrances use the separate translate / scale / rotate properties, so they never
+ * fight the `transform` that hover states use, and fill backwards only: once
+ * played they leave nothing behind (no lasting layer or stacking context). Nothing moves with "reduce motion"
+ * (reveal.ts does not switch the reveals on, and the rules below stand down).
+ */
+
+:root {
+  --fz-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --fz-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fz-dir: 1;
+}
+
+html[dir="rtl"] {
+  --fz-dir: -1;
+}
+
+/* ── Reveals ─────────────────────────────────────────────────────────────── */
+
+html.fz-anim [data-reveal]:not([data-in]) {
+  opacity: 0;
+}
+
+html.fz-anim [data-reveal][data-in] {
+  animation: fzr-rise 0.62s var(--fz-ease) calc(var(--i, 0) * 55ms) backwards;
+}
+
+html.fz-anim [data-reveal="pop"][data-in] {
+  animation-name: fzr-pop;
+  animation-duration: 0.5s;
+  animation-timing-function: var(--fz-pop);
+}
+
+html.fz-anim [data-reveal="side"][data-in] {
+  animation-name: fzr-side;
+}
+
+html.fz-anim [data-reveal="zoom"][data-in] {
+  animation-name: fzr-zoom;
+  animation-duration: 0.8s;
+}
+
+html.fz-anim [data-reveal="flip"][data-in] {
+  animation-name: fzr-flip;
+  animation-duration: 0.7s;
+  transform-origin: 50% 100%;
+}
+
+html.fz-anim [data-reveal="line"][data-in] {
+  animation-name: fzr-line;
+  animation-duration: 0.7s;
+  transform-origin: 0 50%;
+}
+
+html.fz-anim[dir="rtl"] [data-reveal="line"][data-in] {
+  transform-origin: 100% 50%;
+}
+
+@keyframes fzr-rise {
+  from {
+    opacity: 0;
+    translate: 0 42px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes fzr-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes fzr-side {
+  from {
+    opacity: 0;
+    translate: calc(var(--fz-dir) * -64px) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes fzr-zoom {
+  from {
+    opacity: 0;
+    scale: 1.18;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes fzr-flip {
+  from {
+    opacity: 0;
+    rotate: x 70deg;
+    translate: 0 24px;
+  }
+  to {
+    opacity: 1;
+    rotate: x 0deg;
+    translate: 0 0;
+  }
+}
+
+@keyframes fzr-line {
+  from {
+    opacity: 1;
+    scale: 0 1;
+  }
+  to {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+
+/* ── Words that rise one after another (Words in reveal.tsx) ────────────── */
+
+/* The plain sentence, for screen readers. */
+.fz-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fz-words {
+  display: inline;
+}
+
+.fz-word {
+  display: inline-block;
+}
+
+html.fz-anim .fz-words:not([data-in]) .fz-word {
+  opacity: 0;
+}
+
+html.fz-anim .fz-words[data-in] .fz-word {
+  animation: fzr-word 0.7s var(--fz-ease) calc(var(--w, 0) * 70ms) backwards;
+}
+
+@keyframes fzr-word {
+  from {
+    opacity: 0;
+    translate: 0 0.7em;
+    rotate: 8deg;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+/* ── A new page ──────────────────────────────────────────────────────────── */
+
+.fz-page {
+  position: relative;
+  animation: fzr-page 0.55s var(--fz-ease) backwards;
+}
+
+/* Two bars, red then black, cross the top of the new page. */
+.fz-page::before,
+.fz-page::after {
+  content: "";
+  position: absolute;
+  z-index: 40;
+  top: 0;
+  left: 0;
+  width: 46%;
+  height: min(100%, 100svh);
+  pointer-events: none;
+  translate: calc(var(--fz-dir) * -110%) 0;
+  skew: -14deg 0;
+  animation: fzr-bar 0.6s cubic-bezier(0.7, 0, 0.2, 1) backwards;
+}
+
+html[dir="rtl"] .fz-page::before,
+html[dir="rtl"] .fz-page::after {
+  left: auto;
+  right: 0;
+  skew: 14deg 0;
+}
+
+.fz-page::before {
+  background: #c90000;
+}
+
+/* The black bar is drawn in the leading half of the same box, so both leave the screen together. */
+.fz-page::after {
+  background: linear-gradient(90deg, rgba(10, 10, 10, 0) 48%, #0a0a0a 48%);
+  animation-delay: 0.07s;
+}
+
+html[dir="rtl"] .fz-page::after {
+  background: linear-gradient(270deg, rgba(10, 10, 10, 0) 48%, #0a0a0a 48%);
+}
+
+/* The home page opens with its own curtain. */
+.fz-page[data-page="home"]::before,
+.fz-page[data-page="home"]::after {
+  content: none;
+}
+
+@keyframes fzr-page {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes fzr-bar {
+  from {
+    translate: calc(var(--fz-dir) * -110%) 0;
+  }
+  to {
+    translate: calc(var(--fz-dir) * 330%) 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fz-page,
+  .fz-page::before,
+  .fz-page::after,
+  [data-reveal],
+  .fz-word {
+    animation: none !important;
+  }
+
+  .fz-page::before,
+  .fz-page::after {
+    content: none;
+  }
+}

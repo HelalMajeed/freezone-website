@@ -54,6 +54,24 @@ the box that `position: fixed` measures from. Panels, bars and viewers therefore
 outside it: shell-level ones directly in `SiteLayout`, page-level ones through
 `<InLayer>` (`layer.tsx`). Their styles use px / vw, not `cqw`.
 
+### Motion
+
+`motion.css` + `reveal.tsx`. Anything marked `data-reveal` (use `reveal(i, variant)`)
+waits hidden until it scrolls into view and then plays its entrance — rise, pop,
+side, zoom, flip or line — with `i` staggering neighbours; `<Words>` makes a title's
+words rise one after another. Every new page rises in with two bars crossing it
+(`.fz-page`, keyed by the path in `SiteLayout`). Product cards lift with a glint and
+a red line under the mouse, and an added product flies into the header's cart
+(`fly.ts`). Entrances use the separate `translate` / `scale` / `rotate` properties and
+fill backwards only, so they leave nothing behind and never fight a hover
+`transform`. Only moves and fades are animated (cheap to draw); with "reduce motion"
+nothing plays.
+
+The catalogue is named in every prerendered page's head (`modulepreload`), with a
+product page's main picture (`preload`), so both arrive alongside the code; the
+search index is built on the first search; list rows below the screen are skipped by
+the browser until near (`content-visibility`).
+
 ## The catalogue (`data/`)
 
 - `catalog.json` — `cats`, `subs`, `brands` (display order) and `products`:

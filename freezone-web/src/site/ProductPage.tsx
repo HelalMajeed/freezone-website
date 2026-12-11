@@ -35,8 +35,10 @@ import {
   WhatsAppIcon,
   ZoomIcon,
 } from "./icons";
+import { flyToCart } from "./fly";
 import { InLayer } from "./layer";
 import { useOverlay } from "./overlay";
+import { reveal } from "./reveal";
 import { useSitePrefs } from "./prefs";
 import { ProductCard } from "./ProductCard";
 import { Rail } from "./Rail";
@@ -219,7 +221,29 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
     if (isOut) return;
     add(p, qty);
     setQty(1);
+    flyToCart(mediaRef.current);
   };
+
+  /* The price counts up to itself as the page opens. */
+  const amountRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = amountRef.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const final = formatMoney(p.price);
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / 900);
+      const eased = 1 - Math.pow(1 - k, 4);
+      el.textContent = k < 1 ? formatMoney(Math.round((p.price * eased) / 250) * 250) : final;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.textContent = final;
+    };
+  }, [p.price]);
 
   return (
     <section className={styles.page}>
@@ -241,7 +265,7 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
         ]}
       />
       <div className={`${styles.wrap} ${styles.detailStack}`}>
-        <nav className={styles.crumbs} aria-label={t("breadcrumb")}>
+        <nav className={styles.crumbs} aria-label={t("breadcrumb")} {...reveal(0, "side")}>
           <RouterLink to={`/${locale}`}>{t("home")}</RouterLink>
           <span aria-hidden="true">/</span>
           <RouterLink to={list}>{t("products")}</RouterLink>
@@ -257,7 +281,7 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
 
         <div className={styles.detail}>
           <div className={styles.detailGallery}>
-            <div className={styles.detailMedia}>
+            <div className={styles.detailMedia} {...reveal(0, "zoom")}>
               <button
                 ref={mediaRef}
                 type="button"
@@ -275,7 +299,7 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
                   height={640}
                   fetchPriority={shown === 0 ? "high" : undefined}
                   decoding="async"
-                  className={styles.detailImg}
+                  className={`${styles.detailImg} ${styles.detailImgIn}`}
                 />
               </button>
               {pics.length > 1 ? (
@@ -303,6 +327,7 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
                   <button
                     key={src}
                     type="button"
+                    {...reveal(Math.min(i, 10) + 3, "pop")}
                     className={`${styles.thumb} ${i === shown ? styles.thumbOn : ""}`}
                     aria-label={t("picOf", { n: i + 1, total: pics.length })}
                     aria-pressed={i === shown}
@@ -315,7 +340,7 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
             ) : null}
           </div>
           <div className={styles.detailInfo}>
-            <div className={styles.detailTop}>
+            <div className={styles.detailTop} {...reveal(1)}>
               <span className={styles.detailMeta}>
                 {brandLabel} · {labelOf(cat, locale)}
               </span>
@@ -334,8 +359,10 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
                 </button>
               </div>
             </div>
-            <h1 className={styles.detailName}>{name}</h1>
-            <div className={styles.detailFacts}>
+            <h1 className={styles.detailName} {...reveal(2, "flip")}>
+              {name}
+            </h1>
+            <div className={styles.detailFacts} {...reveal(3)}>
               {p.model ? (
                 <span className={styles.detailModel}>
                   {t("model")} <bdi dir="ltr">{p.model}</bdi>
@@ -349,13 +376,13 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
                 {isOut ? t("badgeOut") : t("available")}
               </span>
             </div>
-            <div className={styles.detailPrice}>
-              <span className={styles.detailAmount} dir="ltr">
+            <div className={styles.detailPrice} {...reveal(4, "pop")}>
+              <span ref={amountRef} className={styles.detailAmount} dir="ltr">
                 {formatMoney(p.price)}
               </span>
               <span className={styles.detailCur}>{t("currency")}</span>
             </div>
-            <div ref={actionsRef} className={styles.detailActions}>
+            <div ref={actionsRef} className={styles.detailActions} {...reveal(5)}>
               {isOut ? null : (
                 <div className={`${styles.qty} ${styles.qtyLarge}`} role="group" aria-label={t("cartQty")}>
                   <button
@@ -393,7 +420,7 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
                 <span className={styles.inCartLink}>{t("toastViewCart")}</span>
               </button>
             ) : null}
-            <div className={styles.detailLinks}>
+            <div className={styles.detailLinks} {...reveal(6)}>
               <a
                 className={styles.backBtn}
                 href={whatsappLink(`${t("waAskProduct", { name: plainName, id: p.id })}\n${pageUrl}`)}
@@ -410,10 +437,12 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
             </div>
             {lines && lines.length > 0 ? (
               <div className={styles.specs}>
-                <h2 className={styles.specsTitle}>{t("specs")}</h2>
+                <h2 className={styles.specsTitle} {...reveal(0, "side")}>
+                  {t("specs")}
+                </h2>
                 <ul className={styles.specList}>
                   {lines.map((line, i) => (
-                    <li key={i} className={styles.specItem}>
+                    <li key={i} className={styles.specItem} {...reveal(Math.min(i, 12), "side")}>
                       <span className={styles.specDot} aria-hidden="true" />
                       <span>{line}</span>
                     </li>
@@ -426,10 +455,12 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
 
         {related.length > 0 ? (
           <div className={styles.related}>
-            <h2 className={styles.relatedTitle}>{t("related")}</h2>
+            <h2 className={styles.relatedTitle} {...reveal(0, "side")}>
+              {t("related")}
+            </h2>
             <div className={styles.grid}>
-              {related.map((r) => (
-                <ProductCard key={r.id} product={r} catalog={catalog} />
+              {related.map((r, i) => (
+                <ProductCard key={r.id} product={r} catalog={catalog} index={i} />
               ))}
             </div>
           </div>
@@ -437,10 +468,12 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
 
         {recent.length > 0 ? (
           <div className={styles.related}>
-            <h2 className={styles.relatedTitle}>{t("recentTitle")}</h2>
+            <h2 className={styles.relatedTitle} {...reveal(0, "side")}>
+              {t("recentTitle")}
+            </h2>
             <Rail>
-              {recent.map((r) => (
-                <ProductCard key={r.id} product={r} catalog={catalog} />
+              {recent.map((r, i) => (
+                <ProductCard key={r.id} product={r} catalog={catalog} index={i} />
               ))}
             </Rail>
           </div>

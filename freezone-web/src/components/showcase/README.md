@@ -105,6 +105,28 @@ poster's `cqw` / `cqh`, and its pictures have a wide and an upright layout).
 - Off screen, scenes rest (the hall's animations pause, bands stop, the dust is not
   drawn).
 
+### Keeping it fast (do not undo)
+
+The page once ran some 300 animations at once and dropped to a few frames a second
+on a phone. What keeps it smooth:
+
+- **Off screen, nothing runs.** `useOffscreenPause` (`src/site/offscreen.ts`) marks
+  blocks well off screen `data-off`, which pauses every CSS animation inside them;
+  after the first layout, the blocks that keep their drawing inside their own box
+  (`.cvOn` in `Showcase.module.css`) are skipped by the browser altogether
+  (`content-visibility: auto`) until they come near. A new block that draws outside
+  its box (like the bands, the slashes, Aswar) must stay off that list.
+- **Move and fade; do not blur, mask or recolour on every frame.** Animate
+  `transform` / `translate` / `scale` / `rotate` / `opacity` only. Blur, brightness,
+  moving masks, clip paths, colours and widths make the browser repaint each frame.
+  The hall's blurred light and floor are baked into pictures (`*_glow.webp`,
+  `*_floor.webp`); the films' generated light sweeps, focus and dimming are
+  re-drawn as moves and veils in `motionFast.css`, which loads after the generated
+  `homeMotion.css`; films not playing are not drawn.
+- **Read the scroll once a frame** (`onPageScroll`), never in a scroll event.
+- **Card tilt and light** (`Cards.tsx › lean`) are set once a frame as registered,
+  non-inherited properties, so the card's insides are not restyled on every move.
+
 ### How the banner's effects are made
 
 - The films and their six cuts are generated (`home-v2/generated`); everything added

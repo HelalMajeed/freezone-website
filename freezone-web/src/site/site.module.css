@@ -184,16 +184,116 @@
 }
 
 .navLink {
+  position: relative;
   min-height: 44px;
   display: flex;
   align-items: center;
   border-bottom: 2px solid transparent;
-  transition: border-color 0.2s ease;
 }
 
-.navLink:hover,
-.navLinkOn {
-  border-bottom-color: #c90000;
+/* The red line under a link grows from its start on hover, and stays under the current page. */
+.navLink::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: #c90000;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:global(html[dir="rtl"]) .navLink::after {
+  transform-origin: 100% 50%;
+}
+
+.navLink:hover::after,
+.navLinkOn::after {
+  transform: scaleX(1);
+}
+
+/* ── The bar's entrance, once, as the site opens ─────────────── */
+
+.logoLink,
+.nav > *,
+.tools > * {
+  animation: fzHeadIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.logoLink {
+  animation-name: fzLogoIn;
+  animation-duration: 0.8s;
+}
+
+.nav > :nth-child(1) { animation-delay: 0.08s; }
+.nav > :nth-child(2) { animation-delay: 0.13s; }
+.nav > :nth-child(3) { animation-delay: 0.18s; }
+.nav > :nth-child(4) { animation-delay: 0.23s; }
+.nav > :nth-child(5) { animation-delay: 0.28s; }
+.nav > :nth-child(6) { animation-delay: 0.33s; }
+.tools > :nth-child(1) { animation-delay: 0.3s; }
+.tools > :nth-child(2) { animation-delay: 0.36s; }
+.tools > :nth-child(3) { animation-delay: 0.42s; }
+.tools > :nth-child(4) { animation-delay: 0.48s; }
+
+@keyframes fzHeadIn {
+  from {
+    opacity: 0;
+    translate: 0 -18px;
+  }
+}
+
+@keyframes fzLogoIn {
+  from {
+    opacity: 0;
+    scale: 0.5;
+    rotate: -10deg;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.08;
+    rotate: 2deg;
+  }
+}
+
+/* The logo gives a small jump under the mouse; icon buttons swell. */
+@media (hover: hover) {
+  .logoLink:hover .logo {
+    animation: fzLogoJump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .iconBtn,
+  .langBtn {
+    transition:
+      background 0.2s ease,
+      scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .iconBtn:hover,
+  .langBtn:hover {
+    scale: 1.12;
+  }
+}
+
+@keyframes fzLogoJump {
+  40% {
+    scale: 1.08;
+    rotate: -3deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoLink,
+  .nav > *,
+  .tools > *,
+  .megaGroup,
+  .megaBrand,
+  .megaAll,
+  .mega {
+    animation: none;
+  }
 }
 
 /* "Sections" and "Brands" open a panel instead of going to a page. */
@@ -230,7 +330,30 @@
   background: #ffffff;
   border-top: 1px solid #e7e5e4;
   box-shadow: 0 30px 40px -28px rgba(10, 10, 10, 0.4);
-  animation: fzDrop 0.18s ease both;
+  animation: fzDrop 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: 50% 0;
+}
+
+/* The panel's groups and brands drop in one after another. */
+.megaGroup,
+.megaBrand,
+.megaAll {
+  animation: fzMegaIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 26ms + 40ms) backwards;
+}
+
+.megaBrand {
+  animation-delay: calc(var(--i, 0) * 9ms + 40ms);
+}
+
+.megaAll {
+  animation-delay: 0.3s;
+}
+
+@keyframes fzMegaIn {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
 }
 
 .megaInner {
@@ -329,7 +452,7 @@
 @keyframes fzDrop {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-10px) scaleY(0.92);
   }
 }
 
@@ -531,9 +654,35 @@
 /* ── Footer ──────────────────────────────────────────────── */
 
 .footer {
+  position: relative;
   background: #0a0a0a;
   color: #d6d3d1;
   border-top: 1px solid #262626;
+}
+
+.footBeam {
+  position: absolute;
+  top: -1px;
+  inset-inline: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #c90000, #ff2a2a 50%, #c90000);
+}
+
+/* Footer links slide a little toward their reading direction under the mouse. */
+@media (hover: hover) {
+  .footCol a,
+  a.footLine,
+  .footSocial {
+    transition:
+      translate 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      color 0.2s ease;
+  }
+
+  .footCol a:hover,
+  a.footLine:hover,
+  .footSocial:hover {
+    translate: calc(var(--fz-dir) * 6px) 0;
+  }
 }
 
 .footGrid {
@@ -1036,6 +1185,20 @@ a.footLine {
   border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    transform: translateY(-3px) scale(1.05);
+  }
+}
+
+.chip:active {
+  transform: scale(0.94);
 }
 
 .chipNum {
@@ -1304,6 +1467,27 @@ a.footLine {
   font-weight: 800;
 }
 
+/* A red mark before each section's name, which shoots up as the row comes into view. */
+.brandHead .h2::before {
+  content: "";
+  align-self: center;
+  flex: none;
+  width: 6px;
+  height: 0.95em;
+  border-radius: 3px;
+  background: #c90000;
+}
+
+:global(html.fz-anim) .brandHead[data-in] .h2::before {
+  animation: fzMarkUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards;
+}
+
+@keyframes fzMarkUp {
+  from {
+    scale: 1 0;
+  }
+}
+
 .h2Count {
   font-size: 14px;
   font-weight: 500;
@@ -1326,8 +1510,32 @@ a.footLine {
   white-space: nowrap;
 }
 
+.pillBtn {
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pillBtn svg {
+  transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .pillBtn:hover {
   border-color: #0a0a0a;
+}
+
+@media (hover: hover) {
+  .site .pillBtn:hover {
+    background: #0a0a0a;
+    color: #ffffff;
+    transform: scale(1.05);
+  }
+
+  .pillBtn:hover svg {
+    translate: calc(var(--fz-dir) * 4px) 0;
+  }
 }
 
 .grid {
@@ -1558,6 +1766,19 @@ a.footLine {
   mix-blend-mode: multiply;
 }
 
+/* Each picture shown arrives from a little close and turned (re-keyed on every change). */
+.detailImgIn {
+  animation: fzPicIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes fzPicIn {
+  from {
+    opacity: 0;
+    scale: 1.18;
+    rotate: -4deg;
+  }
+}
+
 .detailBadge {
   position: absolute;
   top: 16px;
@@ -1714,6 +1935,31 @@ a.footLine {
   display: block;
 }
 
+:global(html.fz-anim) .specItem[data-in] .specDot {
+  animation: fzDotPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 55ms + 0.2s) backwards;
+}
+
+@keyframes fzDotPop {
+  from {
+    scale: 0;
+  }
+  60% {
+    scale: 2.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailImgIn,
+  .addBtn::after,
+  .specDot {
+    animation: none !important;
+  }
+
+  .addBtn::after {
+    display: none;
+  }
+}
+
 .related {
   display: flex;
   flex-direction: column;
@@ -1859,7 +2105,41 @@ a.footLine {
 }
 
 .addBtn {
-  transition: background 0.2s ease, transform 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  transition:
+    background 0.2s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* A glint runs across the add button every few seconds, to draw the eye to it. */
+.addBtn:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.45) 50%, rgba(255, 255, 255, 0));
+  transform: translateX(-130%) skewX(-18deg);
+  animation: fzBtnGlint 3.6s cubic-bezier(0.5, 0, 0.3, 1) 1.2s infinite;
+  pointer-events: none;
+}
+
+@keyframes fzBtnGlint {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  28%,
+  100% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+@media (hover: hover) {
+  .addBtn:not(:disabled):hover {
+    transform: scale(1.04);
+  }
 }
 
 .addBtn:not(:disabled):hover {
@@ -3016,6 +3296,110 @@ a.contactCard:hover {
   .toast,
   .floater,
   .badgeBump {
+    animation: none;
+  }
+}
+
+/* ── Motion for the panels and contact cards ─────────────── */
+
+/* Search results and cart lines arrive one after another. */
+.hitList > li,
+.cartItem {
+  animation: fzListIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.hitList > li:nth-child(2),
+.cartItem:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.hitList > li:nth-child(3),
+.cartItem:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.hitList > li:nth-child(4),
+.cartItem:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.hitList > li:nth-child(5),
+.cartItem:nth-child(5) {
+  animation-delay: 0.16s;
+}
+
+.hitList > li:nth-child(n + 6),
+.cartItem:nth-child(n + 6) {
+  animation-delay: 0.2s;
+}
+
+@keyframes fzListIn {
+  from {
+    opacity: 0;
+    translate: calc(var(--fz-dir) * 28px) 0;
+  }
+}
+
+.hit .hitThumb img {
+  transition: scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hitOn .hitThumb img {
+  scale: 1.12;
+}
+
+/* Contact cards lift under the mouse; their icon gives a turn. */
+.contactCard {
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
+}
+
+.contactIcon {
+  transition: rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) {
+  a.contactCard:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 40px -26px rgba(10, 10, 10, 0.45);
+    border-color: #c90000;
+  }
+
+  a.contactCard:hover .contactIcon {
+    rotate: -12deg;
+    scale: 1.12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hitList > li,
+  .cartItem {
+    animation: none;
+  }
+
+  a.contactCard:hover {
+    transform: none;
+  }
+}
+
+/* The phone menu's lines slide in one after another as it opens. */
+.menuList > :not(.menuSub) {
+  animation: fzListIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.menuList > :nth-child(1) { animation-delay: 0.08s; }
+.menuList > :nth-child(2) { animation-delay: 0.12s; }
+.menuList > :nth-child(3) { animation-delay: 0.16s; }
+.menuList > :nth-child(4) { animation-delay: 0.2s; }
+.menuList > :nth-child(5) { animation-delay: 0.24s; }
+.menuList > :nth-child(6) { animation-delay: 0.28s; }
+.menuList > :nth-child(7) { animation-delay: 0.32s; }
+.menuList > :nth-child(n + 8) { animation-delay: 0.36s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menuList > * {
     animation: none;
   }
 }

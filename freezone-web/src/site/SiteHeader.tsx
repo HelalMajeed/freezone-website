@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { persistPreferredLocale } from "@/lib/preferred-locale";
@@ -37,6 +37,12 @@ export function SiteHeader() {
   const locale = useLocale();
   const location = useLocation();
   const { data: catalog } = useCatalog();
+  /** How many products each brand has, counted once (the brands panel lists over two hundred). */
+  const brandCounts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of catalog?.products ?? []) n.set(p.brand, (n.get(p.brand) ?? 0) + 1);
+    return n;
+  }, [catalog]);
   const count = useSiteCart((s) => cartCount(s.items));
   const openCart = useSiteCart((s) => s.setOpen);
   const favCount = useSitePrefs((s) => s.favorites.length);
@@ -194,6 +200,7 @@ export function SiteHeader() {
           <button
             type="button"
             className={styles.iconBtn}
+            data-cart-target=""
             aria-label={count > 0 ? t("cartCount", { count }) : t("cart")}
             aria-haspopup="dialog"
             onClick={() => openCart(true)}
@@ -215,10 +222,10 @@ export function SiteHeader() {
             {menu === "sections" ? (
               <>
                 <div className={styles.megaCols}>
-                  {catalog.cats.map((c) => {
+                  {catalog.cats.map((c, k) => {
                     const subs = catalog.subs.filter((s) => s.cat === c.id);
                     return (
-                      <div key={c.id} className={styles.megaGroup}>
+                      <div key={c.id} className={styles.megaGroup} style={{ "--i": k } as CSSProperties}>
                         <RouterLink to={`${list}${filtersQuery({ cat: c.id })}`} className={styles.megaTitle}>
                           {labelOf(c, locale)}
                         </RouterLink>
@@ -243,11 +250,16 @@ export function SiteHeader() {
               </>
             ) : (
               <div className={styles.megaBrands}>
-                {catalog.brands.map((b) => (
-                  <RouterLink key={b || "other"} to={`${list}${filtersQuery({ brand: b })}`} className={styles.megaBrand}>
+                {catalog.brands.map((b, k) => (
+                  <RouterLink
+                    key={b || "other"}
+                    to={`${list}${filtersQuery({ brand: b })}`}
+                    className={styles.megaBrand}
+                    style={{ "--i": Math.min(k, 40) } as CSSProperties}
+                  >
                     <span>{b || t("otherBrands")}</span>
                     <span className={styles.chipNum} dir="ltr">
-                      {catalog.products.filter((p) => p.brand === b).length}
+                      {brandCounts.get(b) ?? 0}
                     </span>
                   </RouterLink>
                 ))}
