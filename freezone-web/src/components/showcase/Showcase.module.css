@@ -2281,6 +2281,27 @@
   padding: clamp(24px, 4.5cqw, 72px) calc(var(--pad) + 3cqw);
 }
 
+.projectsGo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pillLine {
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+}
+
+.root a.pillLine {
+  color: #ffffff;
+}
+
+@media (hover: hover) {
+  .root a.pillLine:hover {
+    background: #ffffff;
+    color: var(--ink);
+  }
+}
+
 .root .projectsTitle {
   margin: 0 0 8px;
   font-size: clamp(30px, 5.2cqw, 86px);

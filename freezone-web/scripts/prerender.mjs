@@ -11,8 +11,8 @@
  * The storefront is static (src/site): its catalogue is the JSON in
  * src/site/data, so this script reads that file and makes NO network request.
  * Routes covered, in both languages: the home page, the product list, every
- * product and the contact page. It also writes `dist/sitemap.xml` listing
- * exactly those routes. (The order form and the favourites page are personal,
+ * product, the contact page and the projects page. It also writes
+ * `dist/sitemap.xml` listing exactly those routes. (The order form and the favourites page are personal,
  * noindex pages: no shell, not in the sitemap.)
  *
  * Trailing slash: Netlify pretty-URLs 301 `/en/product/FZ-001` →
@@ -289,6 +289,9 @@ async function main() {
       "seoContactTitle",
       "seoContactDesc",
       "navContact",
+      "seoProjectsTitle",
+      "seoProjectsDesc",
+      "navProjects",
       "home",
       "products",
     ]) {
@@ -318,6 +321,15 @@ async function main() {
       ]),
     });
 
+    await writeRoute(template, locale, `/${locale}/projects`, {
+      title: msg.seoProjectsTitle,
+      description: msg.seoProjectsDesc,
+      jsonLd: breadcrumbJsonLd([
+        { name: msg.home, path: `/${locale}` },
+        { name: msg.navProjects, path: `/${locale}/projects` },
+      ]),
+    });
+
     for (const p of catalog.products) {
       const name = plainText(locale === "ar" ? p.nameAr : p.nameEn);
       const routePath = `/${locale}/product/${p.id}`;
@@ -336,10 +348,10 @@ async function main() {
         ],
       });
     }
-    console.log(`[prerender] wrote home, product list, contact and ${catalog.products.length} product pages for "${locale}".`);
+    console.log(`[prerender] wrote home, product list, contact, projects and ${catalog.products.length} product pages for "${locale}".`);
   }
 
-  const routes = ["", "/products", "/contact", ...catalog.products.map((p) => `/product/${p.id}`)];
+  const routes = ["", "/products", "/contact", "/projects", ...catalog.products.map((p) => `/product/${p.id}`)];
   await writeFile(path.join(DIST, "sitemap.xml"), sitemapXml(routes), "utf8");
   console.log(`[prerender] wrote sitemap.xml with ${routes.length * LOCALES.length} URLs.`);
 }

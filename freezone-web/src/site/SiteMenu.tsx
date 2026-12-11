@@ -96,7 +96,7 @@ export function SiteMenu() {
           <RouterLink to={{ pathname: home, hash: "#offers" }} className={styles.menuItem}>
             {t("navOffers")}
           </RouterLink>
-          <RouterLink to={{ pathname: home, hash: "#solutions" }} className={styles.menuItem}>
+          <RouterLink to={`/${locale}/projects`} className={styles.menuItem}>
             {t("navProjects")}
           </RouterLink>
           <RouterLink to={`/${locale}/wishlist`} className={styles.menuItem}>

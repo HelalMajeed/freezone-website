@@ -17,7 +17,7 @@ const NAV: readonly ({ key: string; path: string; hash?: string } | { key: strin
   { key: "navSections", menu: "sections" },
   { key: "navBrands", menu: "brands" },
   { key: "navOffers", path: "", hash: "#offers" },
-  { key: "navProjects", path: "", hash: "#solutions" },
+  { key: "navProjects", path: "/projects" },
 ];
 
 /** The other language's address for the page being viewed. */
@@ -98,6 +98,7 @@ export function SiteHeader() {
 
   const list = `/${locale}/products`;
   const onProducts = location.pathname.startsWith(list) || location.pathname.startsWith(`/${locale}/product/`);
+  const onProjects = location.pathname.startsWith(`/${locale}/projects`);
 
   return (
     <header
@@ -149,8 +150,8 @@ export function SiteHeader() {
               <RouterLink
                 key={n.key}
                 to={{ pathname: `/${locale}${n.path}`, hash: n.hash }}
-                className={`${styles.navLink} ${n.path === "/products" && onProducts ? styles.navLinkOn : ""}`}
-                aria-current={n.path === "/products" && onProducts ? "page" : undefined}
+                className={`${styles.navLink} ${(n.path === "/products" && onProducts) || (n.path === "/projects" && onProjects) ? styles.navLinkOn : ""}`}
+                aria-current={(n.path === "/products" && onProducts) || (n.path === "/projects" && onProjects) ? "page" : undefined}
                 onPointerEnter={(e) => {
                   if (e.pointerType === "mouse" && menu) later(null, 140);
                 }}

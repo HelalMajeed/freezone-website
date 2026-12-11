@@ -365,11 +365,12 @@ export function Aswar() {
 
 /**
  * Projects: the photo opens like a lens — a circle widening from its middle —
- * while the camera pulls back. The button opens the contact page on its
- * project-quote form.
+ * while the camera pulls back. One button opens the contact page on its
+ * project-quote form, the other the projects page.
  */
 export function Projects() {
   const t = useTranslations("HomeV2");
+  const tWorks = useTranslations("Works");
   const calm = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
@@ -397,12 +398,18 @@ export function Projects() {
           <h2 className={styles.projectsTitle}>
             <SplitText text={t("projectsTitle")} by="words" />
           </h2>
-          <Magnetic>
-            <Link href="/contact?topic=quote" className={`${styles.pill} ${styles.pillWhite}`}>
-              {t("projectsCta")}
+          <div className={styles.projectsGo}>
+            <Magnetic>
+              <Link href="/contact?topic=quote" className={`${styles.pill} ${styles.pillWhite}`}>
+                {t("projectsCta")}
+                <Arrow />
+              </Link>
+            </Magnetic>
+            <Link href="/projects" className={`${styles.pill} ${styles.pillLine}`}>
+              {tWorks("allProjects")}
               <Arrow />
             </Link>
-          </Magnetic>
+          </div>
         </div>
       </m.div>
     </section>

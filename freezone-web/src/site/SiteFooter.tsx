@@ -42,7 +42,7 @@ export function SiteFooter() {
         </div>
         <div className={styles.footCol}>
           <span className={styles.footTitle}>FreeZone</span>
-          <RouterLink to={{ pathname: `/${locale}`, hash: "#solutions" }}>{t("navProjects")}</RouterLink>
+          <RouterLink to={`/${locale}/projects`}>{t("navProjects")}</RouterLink>
           <RouterLink to={{ pathname: `/${locale}`, hash: "#brands" }}>{t("navBrands")}</RouterLink>
           <RouterLink to={`/${locale}/products`}>{t("allProducts")}</RouterLink>
         </div>

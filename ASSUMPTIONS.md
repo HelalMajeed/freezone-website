@@ -491,3 +491,40 @@ the design."
   beside "Now showing" is gone too.
 - The flying name is the brand name in Latin letters in both languages, as on the
   films themselves.
+
+## A-32 · Our work and graduation projects: on the home page and on a new projects page (2026-12-11, same branch)
+Owner: "add our works like OORR AI and PayWell and Radiant etc at the end, make an
+incredible design for that, and also add them in the projects section; also add there
+that graduation projects are ready for university students; prepare that page
+perfectly."
+- **Which works:** the ones the owner's own public pages show — OORR AI (oorr.ai),
+  PayWell (radiant-iraq.com/hackathon), Radiant (radiant-iraq.com), the OORR API
+  (radiant-iraq.com/docs/oorr), Quantum Minds (radiant-iraq.com/quantum-minds) and
+  FreeZone itself (its public repository) — plus "business systems" (cashier / point of
+  sale, invoices, dashboards), which has no public page and links to WhatsApp.
+  Projects still in development and not public (the games, Khadamaty, QADAM, ChatQ…)
+  are left out until the owner names them. Every line about a work is taken from
+  those pages or from what the owner has said about it; nothing is claimed beyond
+  that (e.g. OORR's textbook citations are not claimed, because its API docs say
+  retrieval is off).
+- **Pictures:** re-hosted from the owner's repositories (`radiant`, `oorr-ai`) as WebP
+  in `public/works/`: the Radiant and Quantum Minds marks, PayWell's dollar, the OORR
+  API docs screenshot. The PayWell page's screenshots carry another company's name
+  and are not used. OORR has no logo file, so its name is set in type.
+- **"At the end":** a new home scene after the projects photo and before the finale —
+  a turning deck of screens, each playing a little film of its work, over a living
+  network; then a red band for graduation projects.
+- **"The projects section … that page":** a new page, `/ar/projects/` and
+  `/en/projects/`, which the header, phone menu and footer item now open (it used to
+  scroll to the home page's projects photo; that photo stays, with a button to the
+  page). Three chapters: systems for sites (the earlier projects content, with the
+  catalogue's sections), the software we built, and graduation projects. Prerendered,
+  in the sitemap, both languages.
+- **Graduation projects:** eight fields (AI, web systems, mobile, cybersecurity, IoT,
+  networks and surveillance, data, games), what the student gets, four steps, and a
+  form that writes the request out for WhatsApp (fields, university and department,
+  idea). No prices or turnaround times are stated: "we agree the scope, timeline and
+  price before we start". The offer is worded as building the project *with* the
+  student and explaining every part until they can present and defend it.
+- The header item's label is now "Projects / المشاريع" (was "Project solutions"),
+  since the page covers more than site systems.

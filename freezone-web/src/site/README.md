@@ -26,14 +26,16 @@ changes by editing the files below and deploying, **not** from the admin panel.
 | Order page — details form → one WhatsApp message to the store → confirmation | `CheckoutPage.tsx`, `order.ts` (tests: `order.test.ts`) |
 | Favourites page | `FavoritesPage.tsx` |
 | Contact page — contact details, question / project-quote form (WhatsApp), how ordering works | `ContactPage.tsx` |
+| Projects page — systems for sites, the software we built (each playing its film), graduation projects for university students with a request form (WhatsApp) | `ProjectsPage.tsx` (pieces and styles: `components/works/`) |
 | What the browser remembers: favourites, recently viewed, recent searches, order-form details | `prefs.ts` |
 | Messages after an action, floating WhatsApp / back-to-top buttons, shared open/closed state | `Toasts.tsx`, `FloatingActions.tsx`, `ui.ts`, `actions.ts`, `overlay.ts` |
 | Catalogue types, loading, filter and search logic | `catalog.ts` (tests: `catalog.test.ts`) |
 | Store contact details | `contact.ts` (address text: `Site.address` in the messages) |
 
 Routes (`src/App.tsx`): `/:locale`, `/:locale/products`, `/:locale/product/:id`,
-`/:locale/checkout`, `/:locale/wishlist`, `/:locale/contact`, and a locale 404. Strings:
-`Site` (and `Showcase`, `HomeV2`) in `src/messages/{ar,en}.json`.
+`/:locale/checkout`, `/:locale/wishlist`, `/:locale/contact`, `/:locale/projects`, and a
+locale 404. Strings: `Site` (and `Showcase`, `HomeV2`, `Works`) in
+`src/messages/{ar,en}.json`.
 
 ### Ordering
 
@@ -83,7 +85,7 @@ ids, a missing picture, a non-integer price, or an edge-function constant that d
 canonical, hreflang and JSON-LD for the home page, the product list and every product in
 both languages, plus `dist/sitemap.xml`. It reads `data/catalog.json` — no network.
 Filtered list addresses (`?brand=…`) all point their canonical at `/:locale/products/`.
-The contact page is prerendered and in the sitemap too; the order page and the favourites
+The contact and projects pages are prerendered and in the sitemap too; the order page and the favourites
 page are personal (`noindex`, no shell, not in the sitemap).
 
 ## What the site does not have

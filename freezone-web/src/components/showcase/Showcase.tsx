@@ -7,6 +7,7 @@ import { placeScroll } from "@/site/smooth";
 import { Reels, Sections } from "./Cards";
 import { Cinema } from "./Cinema";
 import { Aswar, Finale, Logos, Projects, Slash, Tapes, Wall } from "./Scenes";
+import { WorksDeck } from "@/components/works/WorksDeck";
 import styles from "./Showcase.module.css";
 
 /**
@@ -22,8 +23,10 @@ import styles from "./Showcase.module.css";
  *   5. Logos    — every brand as its logo, in bands that never stop
  *   6. Wall     — product pictures in bands that never stop, and how many there are
  *   7. Aswar    — the Aswar scene, which plays each time it comes on screen
- *   8. Projects — the projects photo opening like a lens
- *   9. Finale   — red smoke, the Z, the WhatsApp button
+ *   8. Projects — the projects photo opening like a lens; links to /projects
+ *   9. Works    — our software as a turning deck of playing screens, then
+ *                 the red graduation-projects band (components/works)
+ *  10. Finale   — red smoke, the Z, the WhatsApp button
  *
  * A red bar and a black bar cross the seam before the dark scenes (Slash), and
  * "Play the film" (useTape below) scrolls the whole page by itself.
@@ -64,6 +67,7 @@ export default function Showcase({ play, onReady }: { play: boolean; onReady: ()
         )}
         <Aswar />
         <Projects />
+        <WorksDeck />
         <Slash />
         <Finale />
       </div>

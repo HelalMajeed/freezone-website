@@ -22,8 +22,9 @@ mouse or the finger. The FreeZone identity: white page, black `#0a0a0a`, red
 | 5 · Logos (`#brands`) | `Scenes.tsx › Logos` | Every brand as its logo, in two bands that never stop | catalogue brands + `LOGO_FILES`; a brand without a logo file is set in type |
 | 6 · Wall (`#offers`) | `Scenes.tsx › Wall` | Product photos in three bands that never stop, seen at an angle, red stage lights wandering over them; the number of products counting up; the way to all of them | the catalogue |
 | 7 · Aswar | `Scenes.tsx › Aswar` | The Aswar stage. It plays by itself each time it comes on screen: focus pulls in, the logo lights, two cameras fly in, the line and its button arrive | `public/home-v2/hero/4-aswar_*` |
-| 8 · Projects (`#solutions`) | `Scenes.tsx › Projects` | The projects photo opening like a lens; the button opens the project-quote form | `HomeV2.projects*` strings |
-| 9 · Finale | `Scenes.tsx › Finale` | Red smoke that never stops moving (`Smoke.tsx`), the Z rising in, rings from a round WhatsApp button, the number | `src/site/contact.ts` |
+| 8 · Projects (`#solutions`) | `Scenes.tsx › Projects` | The projects photo opening like a lens; one button opens the project-quote form, the other the projects page | `HomeV2.projects*` strings |
+| 9 · Our work (`#works`) | `components/works/WorksDeck.tsx` | The software we built (OORR AI, PayWell, Radiant, OORR API, Quantum Minds, FreeZone, business systems) as a deck of screens turning in depth over a living network (`Constellation.tsx`). The screen in front plays its own little film (`WorkScreen.tsx`); the deck moves on every 6.2 s, waits under the pointer, and follows arrows, names, swipes and the arrow keys. Under it, a red band offers graduation projects to university students and leads to the projects page (A-32) | `components/works/works.ts`; `Works` strings; pictures in `public/works/` |
+| 10 · Finale | `Scenes.tsx › Finale` | Red smoke that never stops moving (`Smoke.tsx`), the Z rising in, rings from a round WhatsApp button, the number | `src/site/contact.ts` |
 | Cuts | `Scenes.tsx › Slash` | Before the dark scenes: a red bar and a black bar crossing the seam in opposite directions | — |
 
 `Showcase.tsx` puts them in order and adds three things that run over all of them: a
