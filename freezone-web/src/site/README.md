@@ -12,7 +12,7 @@ changes by editing the files below and deploying, **not** from the admin panel.
 | Part | File |
 |---|---|
 | Shell — locale, `<html lang/dir>`, analytics page views, links to home sections, the layer for panels over the page | `SiteLayout.tsx`, `layer.tsx` |
-| Eased wheel scrolling (Lenis; mouse or trackpad only) and the one helper every programmatic scroll goes through | `SmoothScroll.tsx`, `smooth.ts` |
+| The one helper every programmatic scroll goes through (wheel scrolling is the browser's own; the eased Lenis scrolling is off — see `SmoothScroll.tsx`) | `SmoothScroll.tsx`, `smooth.ts` |
 | Header (stays on screen; sections and brands panels, language switch, search, favourites, cart). White, except at the very top of the home page, where it lies clear over the opening scene with the white logo — see `components/showcase/README.md` › "The header on this page" | `SiteHeader.tsx` |
 | Phone menu (slides in from the side) | `SiteMenu.tsx` |
 | Search panel — results while typing, from any page (`/` opens it) | `SearchPanel.tsx` |
@@ -60,7 +60,7 @@ outside it: shell-level ones directly in `SiteLayout`, page-level ones through
 waits hidden until it scrolls into view and then plays its entrance — rise, pop,
 side, zoom, flip or line — with `i` staggering neighbours; `<Words>` makes a title's
 words rise one after another. Every new page rises in with two bars crossing it
-(`.fz-page`, keyed by the path in `SiteLayout`). Product cards lift with a glint and
+(`.fz-route`, keyed by the path in `SiteLayout`). Product cards lift with a glint and
 a red line under the mouse, and an added product flies into the header's cart
 (`fly.ts`). Entrances use the separate `translate` / `scale` / `rotate` properties and
 fill backwards only, so they leave nothing behind and never fight a hover

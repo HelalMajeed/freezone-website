@@ -199,25 +199,18 @@ export function Cinema({
     return () => window.clearInterval(id);
   }, [timerKey, paused, calm]);
 
-  /** Keep the film on screen and the one after it in the page. */
+  /**
+   * Only three films are in the page at a time: the one leaving, the one on
+   * screen and the one after it (whose pictures load while this one plays).
+   * Loading all six at once was some 1.7 MB of pictures and hundreds of layers.
+   */
   useEffect(() => {
     setMounted((set) => {
-      const next = (state.slide + 1) % COUNT;
-      if (set.has(state.slide) && set.has(next)) return set;
-      const out = new Set(set);
-      out.add(state.slide);
-      out.add(next);
-      return out;
+      const keep = [state.prev, state.slide, (state.slide + 1) % COUNT].filter((k) => k >= 0);
+      if (set.size === new Set(keep).size && keep.every((k) => set.has(k))) return set;
+      return new Set(keep);
     });
-  }, [state.slide]);
-
-  /** Once the page is idle, bring in the rest so a picked film is ready at once. */
-  useEffect(() => {
-    const all = () => setMounted(new Set(HERO_SCENES.map((_, k) => k)));
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-    const id = window.setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(all, { timeout: 4000 }) : all()), 3000);
-    return () => window.clearTimeout(id);
-  }, []);
+  }, [state.slide, state.prev]);
 
   const { slide, prev, cut } = state;
 
@@ -481,7 +474,8 @@ function Dust({ on, burst }: { on: boolean; burst: number }) {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx || !on) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    /* Specks of light are soft anyway: drawn at one pixel per screen point, a quarter of the work on a phone. */
+    const dpr = 1;
     let w = 0;
     let h = 0;
     let motes: Mote[] = [];

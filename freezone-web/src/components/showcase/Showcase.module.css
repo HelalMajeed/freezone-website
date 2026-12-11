@@ -277,7 +277,31 @@
 .marqueeRow {
   display: flex;
   width: max-content;
-  will-change: transform;
+  /* --loop: seconds for one copy's width (parts.tsx › Marquee). */
+  animation: fzMarquee var(--loop, 40s) linear infinite;
+}
+
+.marqueeBack {
+  animation-direction: reverse;
+}
+
+.marquee:hover .marqueeRow {
+  animation-play-state: paused;
+}
+
+@keyframes fzMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marqueeRow {
+    animation: none;
+  }
 }
 
 .marqueeCopy {
@@ -1282,20 +1306,28 @@
 }
 
 /* On screen: the panels wipe off card after card — red first, then black — and each
-   card settles into place; then the highlight starts walking from card to card. */
+   card settles into place; then the highlight starts walking from card to card.
+   The panels end off to the side by themselves (not held there by the animation),
+   so once played nothing of the opening stays in motion. */
+.blockArmed.blockOn .cardWipe::before,
 .blockArmed.blockOn .cardWipe::after {
-  animation: fzWipeOff 0.8s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i, 0) * 0.09s + 0.05s) both;
+  transform: translateX(calc(var(--dir) * 102%));
+}
+
+.blockArmed.blockOn .cardWipe::after {
+  animation: fzWipeOff 0.6s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i, 0) * 0.06s + 0.05s) backwards;
 }
 
 .blockArmed.blockOn .cardWipe::before {
-  animation: fzWipeOff 0.8s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i, 0) * 0.09s + 0.22s) both;
+  animation: fzWipeOff 0.6s cubic-bezier(0.7, 0, 0.2, 1) calc(var(--i, 0) * 0.06s + 0.17s) backwards;
 }
 
+/* (The highlight that walks through the block marks a card with its outline and
+   glint only; it no longer lifts the card, which kept every card in motion forever.) */
 .blockArmed.blockOn .vcard,
 .blockArmed.blockOn .pcard {
-  animation:
-    fzCardIn 1.1s var(--ease) calc(var(--i, 0) * 0.09s + 0.2s) both,
-    fzTourLift calc(var(--n, 6) * 2.4s) linear calc(var(--i, 0) * 2.4s + 2.2s) infinite both;
+  scale: 1;
+  animation: fzCardIn 0.8s var(--ease) calc(var(--i, 0) * 0.06s + 0.15s) backwards;
 }
 
 /* The highlight: a red outline, and a glint of light crossing the card. */
@@ -1323,19 +1355,20 @@
   transform: translateX(calc(var(--dir) * -160%)) skewX(-14deg);
 }
 
-.blockArmed.blockOn .cardTour {
-  animation: fzTour calc(var(--n, 6) * 2.4s) linear calc(var(--i, 0) * 2.4s + 2.2s) infinite both;
+/* One card at a time carries the highlight (Cards.tsx › useTour marks it data-tour). */
+.blockArmed.blockOn [data-tour] .cardTour {
+  animation: fzTour 2.4s linear;
 }
 
-.blockArmed.blockOn .cardTour::after {
-  animation: fzGlint calc(var(--n, 6) * 2.4s) linear calc(var(--i, 0) * 2.4s + 2.2s) infinite both;
+.blockArmed.blockOn [data-tour] .cardTour::after {
+  animation: fzGlint 2.4s linear;
 }
 
 /* With a mouse on the cards, the visitor leads: the walking highlight steps aside. */
 @media (hover: hover) {
   .blockArmed.blockOn .secGrid:hover .vcard,
   .blockArmed.blockOn .reelGrid:hover .pcard {
-    animation: fzCardIn 1.1s var(--ease) calc(var(--i, 0) * 0.09s + 0.2s) both;
+    animation: fzCardIn 0.8s var(--ease) calc(var(--i, 0) * 0.06s + 0.15s) backwards;
   }
 
   .secGrid:hover .cardTour,
@@ -1427,7 +1460,7 @@
   inset-inline-end: -6%;
   aspect-ratio: 520 / 600;
   background: url("/home-v2/sections/z.webp") center / contain no-repeat;
-  animation: fzDrift 9s ease-in-out infinite alternate;
+  /* Stands still: twelve Zs drifting forever cost more than they showed. */
   pointer-events: none;
 }
 
@@ -1441,9 +1474,7 @@
   translate: -50% -50%;
   border: 2px dashed rgba(201, 0, 0, 0.55);
   border-radius: 50%;
-  animation:
-    fzRingIn 0.9s var(--ease) both,
-    fzSpin 40s linear infinite;
+  animation: fzRingIn 0.9s var(--ease) backwards;
   pointer-events: none;
 }
 
@@ -1468,7 +1499,9 @@
   left: 0;
   width: 22%;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0), #ffffff, rgba(255, 255, 255, 0));
-  animation: fzScan 2.6s linear infinite;
+  /* Runs once per product (the line is drawn again with each one), not forever. */
+  animation: fzScan 1.3s linear 0.4s backwards;
+  translate: -100% 0;
 }
 
 /* The cut between two products: a black and a red bar crossing the stage, the way
@@ -1490,7 +1523,7 @@
   left: 0;
   width: 30cqw;
   transform: translateX(calc(35cqw - var(--dir) * 95cqw)) skewX(-14deg);
-  animation: fzCutBar 0.75s cubic-bezier(0.6, 0, 0.3, 1) both;
+  animation: fzCutBar 0.6s cubic-bezier(0.6, 0, 0.3, 1) backwards;
 }
 
 .pcardCut::before {
@@ -1530,9 +1563,7 @@
   max-width: 86%;
   object-fit: contain;
   mix-blend-mode: multiply;
-  animation:
-    fzPop 0.75s var(--ease) both,
-    fzFloat 5s ease-in-out 0.75s infinite;
+  animation: fzPop 0.75s var(--ease) backwards;
   transition: scale 0.5s var(--ease);
 }
 
@@ -1540,29 +1571,23 @@
   scale: 1.06;
 }
 
-/* The four ways a new product arrives, in turn (Cards.tsx › CUTS); each then floats. */
+/* The four ways a new product arrives, in turn (Cards.tsx › CUTS). The pictures
+   do not float afterwards: twelve pictures floating forever kept twelve cards
+   busy for a movement nobody watched — the next product arrives soon anyway. */
 .root .pcutSlide .pcardPic img {
-  animation:
-    fzInSlide 0.85s var(--ease) 0.12s both,
-    fzFloat 5s ease-in-out 0.97s infinite;
+  animation: fzInSlide 0.6s var(--ease) 0.08s backwards;
 }
 
 .root .pcutZoom .pcardPic img {
-  animation:
-    fzInZoom 0.9s var(--ease) 0.12s both,
-    fzFloat 5s ease-in-out 1.02s infinite;
+  animation: fzInZoom 0.6s var(--ease) 0.08s backwards;
 }
 
 .root .pcutPop .pcardPic img {
-  animation:
-    fzPop 0.75s var(--ease) 0.12s both,
-    fzFloat 5s ease-in-out 0.87s infinite;
+  animation: fzPop 0.55s var(--ease) 0.08s backwards;
 }
 
 .root .pcutFlip .pcardPic img {
-  animation:
-    fzInFlip 0.9s var(--ease) 0.12s both,
-    fzFloat 5s ease-in-out 1.02s infinite;
+  animation: fzInFlip 0.6s var(--ease) 0.08s backwards;
 }
 
 .pcardText {
@@ -1585,7 +1610,7 @@
   /* Brand names are in Latin letters in both languages. */
   direction: ltr;
   text-align: start;
-  animation: fzRise 0.5s var(--ease) 0.12s both;
+  animation: fzRise 0.45s var(--ease) 0.12s backwards;
 }
 
 :global(html[dir="rtl"]) .pcardBrand {
@@ -1602,7 +1627,7 @@
   font-weight: 600;
   /* Its own direction follows its letters (dir="auto"); it still lines up with the page. */
   text-align: left;
-  animation: fzRise 0.5s var(--ease) 0.2s both;
+  animation: fzRise 0.45s var(--ease) 0.2s backwards;
 }
 
 :global(html[dir="rtl"]) .pcardName {
@@ -1615,7 +1640,7 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: start;
-  animation: fzRise 0.5s var(--ease) 0.28s both;
+  animation: fzRise 0.45s var(--ease) 0.28s backwards;
 }
 
 :global(html[dir="rtl"]) .pcardPrice {
@@ -2761,35 +2786,22 @@
   0% {
     opacity: 0;
   }
-  2%,
-  10% {
+  12%,
+  62% {
     opacity: 1;
   }
-  14%,
+  88%,
   100% {
     opacity: 0;
   }
 }
 
-@keyframes fzTourLift {
-  0% {
-    translate: 0 0;
-  }
-  2%,
-  10% {
-    translate: 0 -10px;
-  }
-  14%,
-  100% {
-    translate: 0 0;
-  }
-}
-
 @keyframes fzGlint {
-  0% {
+  0%,
+  8% {
     transform: translateX(calc(var(--dir) * -160%)) skewX(-14deg);
   }
-  11%,
+  62%,
   100% {
     transform: translateX(calc(var(--dir) * 160%)) skewX(-14deg);
   }
@@ -2859,15 +2871,6 @@
   from {
     opacity: 0;
     scale: 0.5;
-  }
-}
-
-@keyframes fzDrift {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-  to {
-    transform: translate(-3%, 3%) scale(1.06);
   }
 }
 

@@ -67,6 +67,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const base = `/${locale}/products`;
+  const rowSize = useRowSize();
 
   const urlFilters = useMemo(() => readFilters(catalog, params), [catalog, params]);
 
@@ -185,12 +186,12 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
     : filters.cat === "all"
       ? catalog.cats.flatMap((c) => {
           const mine = view.list.filter((p) => p.cat === c.id);
-          return mine.length ? [{ key: c.id, label: labelOf(c, locale), to: { cat: c.id }, n: mine.length, items: mine.slice(0, SECTION_SIZE) }] : [];
+          return mine.length ? [{ key: c.id, label: labelOf(c, locale), to: { cat: c.id }, n: mine.length, items: mine.slice(0, rowSize) }] : [];
         })
       : catalog.subs.flatMap((sub) => {
           const mine = sub.cat === filters.cat ? view.list.filter((p) => p.sub === sub.id) : [];
           return mine.length
-            ? [{ key: sub.id, label: labelOf(sub, locale), to: { cat: filters.cat, sub: sub.id }, n: mine.length, items: mine.slice(0, SECTION_SIZE) }]
+            ? [{ key: sub.id, label: labelOf(sub, locale), to: { cat: filters.cat, sub: sub.id }, n: mine.length, items: mine.slice(0, rowSize) }]
             : [];
         });
 
@@ -385,7 +386,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
                     <ChevronIcon size={18} className={styles.flipLtr} />
                   </RouterLink>
                 </div>
-                <div className={styles.grid}>
+                <div className={styles.grid} style={rowSize > 5 ? { gridTemplateColumns: `repeat(${rowSize}, minmax(0, 1fr))` } : undefined}>
                   {s.items.map((p, i) => (
                     <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
                   ))}
@@ -455,6 +456,21 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
       </div>
     </section>
   );
+}
+
+/** How many cards a grouped row holds: five up to a 1500 px screen, then one more per 280 px (up to SECTION_SIZE). */
+function rowSizeFor(width: number): number {
+  return width < 1500 ? 5 : Math.min(SECTION_SIZE, 6 + Math.floor((width - 1500) / 280));
+}
+
+function useRowSize(): number {
+  const [n, setN] = useState(() => (typeof window === "undefined" ? 5 : rowSizeFor(window.innerWidth)));
+  useEffect(() => {
+    const on = () => setN(rowSizeFor(window.innerWidth));
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return n;
 }
 
 export default function ProductsListPage() {

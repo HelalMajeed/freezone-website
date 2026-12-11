@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { m, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useVelocity } from "framer-motion";
+import { m, useInView, useMotionValue, useSpring } from "framer-motion";
 import styles from "./Showcase.module.css";
 
 import { ZMark } from "./ZMark";
@@ -12,14 +12,15 @@ export function isRtl(): boolean {
 }
 
 /**
- * An endless band: its children pass by at a steady speed and speed up with the
- * page's scrolling. The children are rendered twice, side by side, and the pair
- * is moved by one copy's width, so the loop has no seam (each copy carries its
- * own trailing gap — see .marqueeCopy). It rests while off screen
- * and slows under the pointer. Always laid out left to right — it carries
- * pictures, and the wrap-around arithmetic is simpler in one direction.
- *
- * `speed` is in pixels per second; negative runs the other way.
+ * An endless band: its children pass by at a steady speed. The children are
+ * rendered twice, side by side, and the pair slides by one copy's width, so the
+ * loop has no seam (each copy carries its own trailing gap — see .marqueeCopy).
+ * The slide is a plain CSS animation, run by the graphics chip without the page's
+ * code (it used to be stepped from script every frame, eight bands at once); its
+ * length comes from the copy's measured width, so `speed` (px per second,
+ * negative runs the other way) holds at any size. It rests under the pointer and,
+ * like everything on the home page, off screen. Always laid out left to right — it
+ * carries pictures. Still with "reduce motion".
  */
 export function Marquee({
   children,
@@ -32,60 +33,30 @@ export function Marquee({
   className?: string;
   rowClassName?: string;
 }) {
-  const calm = useReducedMotion();
-  const wrap = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  const onScreen = useInView(wrap, { margin: "200px 0px" });
-  const x = useMotionValue(0);
-  const half = useRef(0);
-  const slow = useRef(1);
-  const hovered = useRef(false);
-  const { scrollY } = useScroll();
-  const velocity = useSpring(useVelocity(scrollY), { stiffness: 120, damping: 30 });
 
   useEffect(() => {
     const el = row.current;
     if (!el) return;
     const measure = () => {
-      half.current = el.scrollWidth / 2;
+      const half = el.scrollWidth / 2;
+      if (half > 0) el.style.setProperty("--loop", `${(half / Math.max(1, Math.abs(speed))).toFixed(2)}s`);
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-
-  useAnimationFrame((_, delta) => {
-    if (calm || !onScreen || half.current === 0) return;
-    /* Ease toward a crawl under the pointer and back to full speed after. */
-    slow.current += ((hovered.current ? 0.12 : 1) - slow.current) * Math.min(1, delta / 180);
-    const push = Math.max(-1400, Math.min(1400, velocity.get())) * 0.35;
-    const dir = speed < 0 ? -1 : 1;
-    let next = x.get() - (speed + dir * Math.abs(push)) * slow.current * (Math.min(delta, 64) / 1000);
-    if (next <= -half.current) next += half.current;
-    else if (next > 0) next -= half.current;
-    x.set(next);
-  });
+  }, [speed]);
 
   return (
-    <div
-      ref={wrap}
-      className={`${styles.marquee} ${className}`}
-      dir="ltr"
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") hovered.current = true;
-      }}
-      onPointerLeave={() => {
-        hovered.current = false;
-      }}
-    >
-      <m.div ref={row} className={styles.marqueeRow} style={{ x }}>
+    <div className={`${styles.marquee} ${className}`} dir="ltr">
+      <div ref={row} className={`${styles.marqueeRow} ${speed < 0 ? styles.marqueeBack : ""}`}>
         <div className={`${styles.marqueeCopy} ${rowClassName}`}>{children}</div>
         {/* The second copy only fills the loop: hidden from assistive tech and from the Tab order. */}
         <div className={`${styles.marqueeCopy} ${rowClassName}`} aria-hidden="true" inert>
           {children}
         </div>
-      </m.div>
+      </div>
     </div>
   );
 }

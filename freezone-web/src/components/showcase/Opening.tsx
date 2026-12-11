@@ -5,9 +5,9 @@ import styles from "./Opening.module.css";
 /** Set once the opening has played, so it shows once per visit, not on every return to the home page. */
 const SEEN_KEY = "fz-opening";
 /** The mark's entrance is allowed to finish before the curtain opens. */
-const MIN_MS = 1050;
+const MIN_MS = 750;
 /** The curtain never holds the page longer than this, whatever the network does. */
-const MAX_MS = 3200;
+const MAX_MS = 2400;
 /** Length of the curtain's exit (the slowest slab, with its delay) — see Opening.module.css. */
 const EXIT_MS = 950;
 

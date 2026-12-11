@@ -34,7 +34,7 @@ import styles from "./Showcase.module.css";
  *
  * Pictures carry it; words are kept to names, numbers and buttons. Every name
  * and figure comes from the catalogue (src/site/data). Motion is framer-motion
- * and CSS; the eased wheel scrolling is Lenis (src/site/SmoothScroll.tsx). With
+ * and CSS; scrolling is the browser's own (src/site/SmoothScroll.tsx). With
  * "reduce motion" on, nothing plays and everything is simply in place.
  *
  * `play` turns true when the opening curtain (Opening.tsx, drawn by the page

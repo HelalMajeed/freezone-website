@@ -52,10 +52,10 @@
   background: #ffffff;
 }
 
+/* Pages use the whole width of the screen, with a margin that grows with it. */
 .wrap {
-  max-width: 1360px;
-  margin-inline: auto;
-  padding-inline: clamp(16px, 4cqw, 40px);
+  width: 100%;
+  padding-inline: clamp(16px, 3cqw, 72px);
   box-sizing: border-box;
 }
 
@@ -1538,11 +1538,13 @@ a.footLine {
   }
 }
 
+/* Five cards across on a laptop; a wider screen fits more rather than bigger ones. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(150px, 18%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(150px, min(18%, 232px)), 1fr));
   gap: clamp(12px, 1.5cqw, 20px);
 }
+
 
 .empty {
   padding: 48px 16px;
@@ -1740,7 +1742,7 @@ a.footLine {
 .detailGallery {
   flex: 1 1 320px;
   min-width: 0;
-  max-width: 560px;
+  max-width: clamp(560px, 40cqw, 860px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1750,7 +1752,7 @@ a.footLine {
   position: relative;
   flex: 1 1 320px;
   min-width: 0;
-  max-width: 560px;
+  max-width: clamp(560px, 40cqw, 860px);
   aspect-ratio: 1 / 1;
   border-radius: 20px;
   background: #f5f5f4;

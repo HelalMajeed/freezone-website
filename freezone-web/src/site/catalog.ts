@@ -270,8 +270,12 @@ export function filtersQuery(f: Partial<ListFilters>): string {
 }
 
 export const PAGE_SIZE = 20;
-/** Products shown per brand while the list is grouped by brand. */
-export const SECTION_SIZE = 5;
+/**
+ * Most products in one row while the list is grouped by section or type: a row
+ * holds five on a phone or a laptop, and one more for every 280 px of a wider
+ * screen, up to this (ProductsListPage › rowSizeFor).
+ */
+export const SECTION_SIZE = 10;
 
 export type ListView = {
   /** Section in effect: the chosen one, or the only one a chosen brand has. */

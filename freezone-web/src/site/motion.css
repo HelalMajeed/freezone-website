@@ -33,12 +33,12 @@ html.fz-anim [data-reveal]:not([data-in]) {
 }
 
 html.fz-anim [data-reveal][data-in] {
-  animation: fzr-rise 0.62s var(--fz-ease) calc(var(--i, 0) * 55ms) backwards;
+  animation: fzr-rise 0.46s var(--fz-ease) calc(var(--i, 0) * 38ms) backwards;
 }
 
 html.fz-anim [data-reveal="pop"][data-in] {
   animation-name: fzr-pop;
-  animation-duration: 0.5s;
+  animation-duration: 0.38s;
   animation-timing-function: var(--fz-pop);
 }
 
@@ -48,18 +48,18 @@ html.fz-anim [data-reveal="side"][data-in] {
 
 html.fz-anim [data-reveal="zoom"][data-in] {
   animation-name: fzr-zoom;
-  animation-duration: 0.8s;
+  animation-duration: 0.55s;
 }
 
 html.fz-anim [data-reveal="flip"][data-in] {
   animation-name: fzr-flip;
-  animation-duration: 0.7s;
+  animation-duration: 0.5s;
   transform-origin: 50% 100%;
 }
 
 html.fz-anim [data-reveal="line"][data-in] {
   animation-name: fzr-line;
-  animation-duration: 0.7s;
+  animation-duration: 0.5s;
   transform-origin: 0 50%;
 }
 
@@ -162,7 +162,7 @@ html.fz-anim .fz-words:not([data-in]) .fz-word {
 }
 
 html.fz-anim .fz-words[data-in] .fz-word {
-  animation: fzr-word 0.7s var(--fz-ease) calc(var(--w, 0) * 70ms) backwards;
+  animation: fzr-word 0.5s var(--fz-ease) calc(var(--w, 0) * 50ms) backwards;
 }
 
 @keyframes fzr-word {
@@ -180,14 +180,14 @@ html.fz-anim .fz-words[data-in] .fz-word {
 
 /* ── A new page ──────────────────────────────────────────────────────────── */
 
-.fz-page {
+.fz-route {
   position: relative;
-  animation: fzr-page 0.55s var(--fz-ease) backwards;
+  animation: fzr-page 0.4s var(--fz-ease) backwards;
 }
 
 /* Two bars, red then black, cross the top of the new page. */
-.fz-page::before,
-.fz-page::after {
+.fz-route::before,
+.fz-route::after {
   content: "";
   position: absolute;
   z-index: 40;
@@ -198,33 +198,33 @@ html.fz-anim .fz-words[data-in] .fz-word {
   pointer-events: none;
   translate: calc(var(--fz-dir) * -110%) 0;
   skew: -14deg 0;
-  animation: fzr-bar 0.6s cubic-bezier(0.7, 0, 0.2, 1) backwards;
+  animation: fzr-bar 0.45s cubic-bezier(0.7, 0, 0.2, 1) backwards;
 }
 
-html[dir="rtl"] .fz-page::before,
-html[dir="rtl"] .fz-page::after {
+html[dir="rtl"] .fz-route::before,
+html[dir="rtl"] .fz-route::after {
   left: auto;
   right: 0;
   skew: 14deg 0;
 }
 
-.fz-page::before {
+.fz-route::before {
   background: #c90000;
 }
 
 /* The black bar is drawn in the leading half of the same box, so both leave the screen together. */
-.fz-page::after {
+.fz-route::after {
   background: linear-gradient(90deg, rgba(10, 10, 10, 0) 48%, #0a0a0a 48%);
-  animation-delay: 0.07s;
+  animation-delay: 0.05s;
 }
 
-html[dir="rtl"] .fz-page::after {
+html[dir="rtl"] .fz-route::after {
   background: linear-gradient(270deg, rgba(10, 10, 10, 0) 48%, #0a0a0a 48%);
 }
 
 /* The home page opens with its own curtain. */
-.fz-page[data-page="home"]::before,
-.fz-page[data-page="home"]::after {
+.fz-route[data-page="home"]::before,
+.fz-route[data-page="home"]::after {
   content: none;
 }
 
@@ -249,16 +249,16 @@ html[dir="rtl"] .fz-page::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fz-page,
-  .fz-page::before,
-  .fz-page::after,
+  .fz-route,
+  .fz-route::before,
+  .fz-route::after,
   [data-reveal],
   .fz-word {
     animation: none !important;
   }
 
-  .fz-page::before,
-  .fz-page::after {
+  .fz-route::before,
+  .fz-route::after {
     content: none;
   }
 }

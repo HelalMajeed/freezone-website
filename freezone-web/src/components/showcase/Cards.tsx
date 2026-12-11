@@ -74,7 +74,43 @@ function useOpening(ref: React.RefObject<HTMLElement | null>): string {
   return `${styles.blockArmed} ${seen ? styles.blockOn : ""}`;
 }
 
-/** The panels a card waits under, and the highlight that passes over it (see useOpening). */
+/** How long the walking highlight stays on each card. */
+const TOUR_MS = 2400;
+
+/**
+ * The highlight that walks from card to card: one card at a time is marked
+ * `data-tour` and plays the highlight once (Showcase.module.css › .cardTour).
+ * It used to be an endless animation on every card at once, offset in time —
+ * the same look, but every card kept busy all the time. Walks only while the
+ * block is on screen, from a moment after it opened.
+ */
+function useTour(grid: React.RefObject<HTMLElement | null>, block: React.RefObject<HTMLElement | null>): void {
+  const calm = useReducedMotion();
+  const onScreen = useInView(block, { amount: 0.1 });
+  useEffect(() => {
+    const el = grid.current;
+    if (!el || !onScreen || calm) return;
+    let k = 0;
+    let every = 0;
+    const step = () => {
+      const cards = Array.from(el.children);
+      for (const c of cards) c.removeAttribute("data-tour");
+      cards[k % Math.max(1, cards.length)]?.setAttribute("data-tour", "");
+      k += 1;
+    };
+    const first = window.setTimeout(() => {
+      step();
+      every = window.setInterval(step, TOUR_MS);
+    }, 1800);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(every);
+      for (const c of Array.from(el.children)) c.removeAttribute("data-tour");
+    };
+  }, [grid, onScreen, calm]);
+}
+
+/** The panels a card waits under, and the highlight that passes over it (see useOpening, useTour). */
 function CardFx() {
   return (
     <>
@@ -112,7 +148,9 @@ const SCENE_HTML = Object.fromEntries(Object.entries(SECTION_SCENES).map(([key, 
 export function Sections() {
   const t = useTranslations("HomeV2");
   const ref = useRef<HTMLElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const opening = useOpening(ref);
+  useTour(grid, ref);
   return (
     <section ref={ref} id="categories" className={`${styles.block} ${opening}`}>
       <Backdrop text={t("shopBySection")} />
@@ -125,7 +163,7 @@ export function Sections() {
           <Arrow />
         </Link>
       </div>
-      <div className={styles.secGrid} style={{ "--n": SECTION_CARDS.length } as CSSProperties}>
+      <div ref={grid} className={styles.secGrid} style={{ "--n": SECTION_CARDS.length } as CSSProperties}>
         {SECTION_CARDS.map((c, i) => (
           <Link
             key={c.key}
@@ -202,7 +240,9 @@ export function Reels({ catalog }: { catalog: SiteCatalog }) {
   }, [catalog]);
 
   const ref = useRef<HTMLElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const opening = useOpening(ref);
+  useTour(grid, ref);
 
   return (
     <section ref={ref} className={`${styles.block} ${styles.blockReels} ${opening}`} aria-label={t("nowShowing")}>
@@ -216,7 +256,7 @@ export function Reels({ catalog }: { catalog: SiteCatalog }) {
           <Arrow />
         </Link>
       </div>
-      <div className={styles.reelGrid} style={{ "--n": cats.length } as CSSProperties}>
+      <div ref={grid} className={styles.reelGrid} style={{ "--n": cats.length } as CSSProperties}>
         {cats.map((c, i) => (
           <ReelCard key={c.id} catalog={catalog} cat={c.id} index={i} />
         ))}
@@ -323,7 +363,8 @@ function ReelCard({ catalog, cat, index }: { catalog: SiteCatalog; cat: string; 
         <span className={styles.pcardZ} aria-hidden="true" />
         {/* Re-keyed with the product, so its arrival plays again each time. */}
         <span key={`ring-${product.id}`} className={styles.pcardRing} aria-hidden="true" />
-        <span className={styles.pcardLine} aria-hidden="true" />
+        {/* Re-keyed too: a glint runs along the line once for each product. */}
+        <span key={`line-${product.id}`} className={styles.pcardLine} aria-hidden="true" />
         {/* The cut: a black and a red bar crossing the stage as the product changes. */}
         {before ? <span key={`cut-${product.id}-${view.from}`} className={styles.pcardCut} aria-hidden="true" /> : null}
         <Link

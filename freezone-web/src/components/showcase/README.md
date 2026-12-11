@@ -88,17 +88,17 @@ poster's `cqw` / `cqh`, and its pictures have a wide and an upright layout).
 ## Motion
 
 - **CSS** runs everything that simply plays: the films (generated), bands of light,
-  floating pictures, rings, the opening curtain.
+  the endless bands (`Marquee`), floating pictures, the opening curtain.
 - **framer-motion** (`LazyMotion` + `m.*`) drives what follows the mouse or the
   scroll: the screen turning and leaving, the wall's angle, the Aswar scene, the
-  lens, the bands' speed. An element framer moves gets no
+  lens. An element framer moves gets no
   `transform` in the stylesheet (it would be overwritten); such elements are placed
   with `translate` or margins.
-- **Lenis** (`src/site/SmoothScroll.tsx`) eases wheel scrolling on the whole
-  storefront — mouse or trackpad only.
+- Scrolling is the browser's own: the eased wheel scrolling (Lenis) was taken off
+  to keep the site light (`src/site/SmoothScroll.tsx` says how to bring it back).
 - Nothing is pinned: the page scrolls at its own length, and scenes play in time,
   not by scroll position (the lens of the projects photo is the one exception).
-- **"Reduce motion"**: no curtain, no Lenis, no cuts, no "Play the film" — each film
+- **"Reduce motion"**: no curtain, no cuts, no "Play the film" — each film
   is shown whole and still, the section scenes and the reels do not play (a reel
   shows its first product; the marks and arrows still step), and every picture is
   simply in place.

@@ -133,8 +133,8 @@ export function SiteLayout() {
         <SiteHeader />
         <main className={styles.main}>
           <Suspense fallback={<div className={styles.pageFallback} aria-hidden="true" />}>
-            {/* Each new page rises in, with two bars crossing it (motion.css › .fz-page). */}
-            <div key={location.pathname} className="fz-page" data-page={location.pathname === `/${locale}` ? "home" : undefined}>
+            {/* Each new page rises in, with two bars crossing it (motion.css › .fz-route). */}
+            <div key={location.pathname} className="fz-route" data-page={location.pathname === `/${locale}` ? "home" : undefined}>
               <Outlet />
             </div>
           </Suspense>

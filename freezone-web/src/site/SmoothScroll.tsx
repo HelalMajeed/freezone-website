@@ -1,52 +1,19 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { setLenis, settleAfterJump } from "./smooth";
+import { settleAfterJump } from "./smooth";
 
 /**
- * Eased wheel scrolling for the storefront (Lenis), loaded only where it helps:
- * a mouse or trackpad, and no "reduce motion" setting. Touch screens keep the
- * scrolling they already have. Panels over the page (`role="dialog"`) and any
- * box that scrolls by itself keep their own scrolling.
+ * Wheel scrolling is the browser's own. The storefront used to ease it with
+ * Lenis; that moved every scroll step through the page's script, which made a
+ * busy page feel heavy and late under the mouse, so it is off (2026-12, the
+ * owner asked for a lighter, faster site). smooth.ts still routes every scroll
+ * move through one place, and falls back to the browser when Lenis is absent —
+ * to bring the easing back, call setLenis() with a Lenis instance here again.
  */
 export function SmoothScroll() {
   const { pathname } = useLocation();
 
-  useEffect(() => {
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!fine || calm) return;
-
-    let alive = true;
-    let frame = 0;
-    let stop: (() => void) | undefined;
-
-    void import("lenis").then(({ default: Lenis }) => {
-      if (!alive) return;
-      const lenis = new Lenis({
-        lerp: 0.11,
-        allowNestedScroll: true,
-        prevent: (node) => node.getAttribute?.("role") === "dialog",
-      });
-      setLenis(lenis);
-      const loop = (time: number) => {
-        lenis.raf(time);
-        frame = window.requestAnimationFrame(loop);
-      };
-      frame = window.requestAnimationFrame(loop);
-      stop = () => {
-        window.cancelAnimationFrame(frame);
-        setLenis(null);
-        lenis.destroy();
-      };
-    });
-
-    return () => {
-      alive = false;
-      stop?.();
-    };
-  }, []);
-
-  /** A new page starts at the top (ScrollToTop): let that jump land before gliding again. */
+  /** A new page starts at the top (ScrollToTop): let that jump land first. */
   useEffect(() => settleAfterJump(), [pathname]);
 
   return null;
