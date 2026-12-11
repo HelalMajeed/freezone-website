@@ -1,14 +1,13 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import ar from "@/messages/ar.json";
 import raw from "./data/catalog.json";
-import featuresAr from "./data/features.ar.json";
-import featuresEn from "./data/features.en.json";
 import {
   buildListView,
   DEFAULT_FILTERS,
+  featureChunk,
   filtersQuery,
   formatMoney,
   normalizeProductId,
@@ -24,12 +23,20 @@ import {
 import { pageWindow } from "./ProductsListPage";
 
 const catalog: SiteCatalog = prepareCatalog(raw as unknown as Parameters<typeof prepareCatalog>[0]);
+
+/** All spec-line files of a language merged, as the product pages read them a file at a time. */
+function readFeatures(locale: "ar" | "en"): Record<string, string[]> {
+  const dir = path.resolve(__dirname, "data", "features", locale);
+  return Object.assign({}, ...readdirSync(dir).map((f) => JSON.parse(readFileSync(path.join(dir, f), "utf8"))));
+}
+const featuresAr = readFeatures("ar");
+const featuresEn = readFeatures("en");
 const root = path.resolve(__dirname, "..", "..");
 const filters = (q: string) => readFilters(catalog, new URLSearchParams(q));
 
 describe("storefront catalogue data", () => {
   it("has ids FZ-001… with no gaps or repeats", () => {
-    const ids = catalog.products.map((p) => p.id).sort();
+    const ids = catalog.products.map((p) => p.id).sort((a, b) => Number(a.slice(3)) - Number(b.slice(3)));
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual(ids.map((_, i) => `FZ-${String(i + 1).padStart(3, "0")}`));
   });
@@ -43,6 +50,9 @@ describe("storefront catalogue data", () => {
       expect(Number.isInteger(p.price) && p.price > 0, `${p.id} price`).toBe(true);
       expect(existsSync(path.join(root, "public", "catalog", `${p.id}.webp`)), `${p.id} picture`).toBe(true);
       expect(existsSync(path.join(root, "public", "catalog", "s", `${p.id}.webp`)), `${p.id} small picture`).toBe(true);
+      for (let n = 2; n <= (p.pics ?? 1); n++) {
+        expect(existsSync(path.join(root, "public", "catalog", `${p.id}-${n}.webp`)), `${p.id} picture ${n}`).toBe(true);
+      }
     }
   });
 
@@ -51,10 +61,12 @@ describe("storefront catalogue data", () => {
     for (const banned of ['"cost"', '"basis"', '"markup"', '"low"', '"high"']) expect(text).not.toContain(banned);
   });
 
-  it("has specification lines for every product in both languages", () => {
+  it("has specification lines for every product in both languages, in the file its number points to", () => {
     for (const p of catalog.products) {
-      expect((featuresAr as Record<string, string[]>)[p.id]?.length, `${p.id} ar`).toBeGreaterThan(0);
-      expect((featuresEn as Record<string, string[]>)[p.id]?.length, `${p.id} en`).toBeGreaterThan(0);
+      expect(featuresAr[p.id]?.length, `${p.id} ar`).toBeGreaterThan(0);
+      expect(featuresEn[p.id]?.length, `${p.id} en`).toBeGreaterThan(0);
+      const file = path.resolve(__dirname, "data", "features", "en", `${featureChunk(p.id)}.json`);
+      expect(JSON.parse(readFileSync(file, "utf8"))[p.id], `${p.id} file`).toBeTruthy();
     }
   });
 

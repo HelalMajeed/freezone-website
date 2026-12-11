@@ -233,7 +233,7 @@ export async function checkCatalog(catalog) {
 
   const ids = new Set();
   for (const p of products) {
-    if (!/^FZ-\d{3}$/.test(p?.id ?? "")) failures.push(`bad product id "${p?.id}"`);
+    if (!/^FZ-\d{3,4}$/.test(p?.id ?? "")) failures.push(`bad product id "${p?.id}"`);
     if (ids.has(p.id)) failures.push(`duplicate product id "${p.id}"`);
     ids.add(p.id);
     if (!Number.isInteger(p.price) || p.price <= 0) failures.push(`${p.id}: price must be whole dinars above 0`);

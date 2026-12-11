@@ -287,3 +287,42 @@ Owner asked to "solve the hosting problem". Found with the new read-only
   an unencrypted dump must never be uploaded as an artifact.
 - **Open, owner's call:** pay Fly and keep the backend, move API + database to
   another host, or retire the backend (the storefront does not use it).
+
+## A-33 · Catalogue: every product of Global Iraq and Al Nabaa, +20 %, no repeats (2026-12-11, branch feat/catalog-import)
+Owner: "go to globaliraq.iq and store.alnabaa.com/ar, get all products with all images, no
+repeated items, add 20 % on the prices, ignore discounts."
+- **Source:** both stores' public Shopify product lists (`/products.json`, English and
+  `/ar/` Arabic titles and descriptions) and every picture, fetched on 2026-12-11:
+  Global Iraq 1,277 products, Al Nabaa 2,394.
+- **Price:** the regular price — when a store shows a discount, the price before it (the
+  higher of price and compare-at) — × 1.20, rounded **up** to the next 500 IQD. Products
+  with no price (0) or a "contact us for the price" placeholder are left out (31).
+  A product whose variants have different prices becomes one entry per price; variants
+  at the same price (colours) stay one entry.
+- **No repeats, in this order:** (1) products FreeZone already sells — matched on the
+  existing product's model code as a whole word of the title, with the same brand — are
+  left out and FreeZone's own entry stays (258); (2) the same product twice in one store
+  (same title once colours are set aside) and the same product in both stores (same brand
+  and the same model code used by at most two products in each store, with no difference
+  in capacity, size, lens, wattage… or in Pro / Plus / Max / Ti / DDR4-DDR5 / box-tray)
+  are kept once — **the cheaper copy** (owner's choice) (156). Different configurations
+  of a model (RAM, SSD, lens, speed) are different products and all stay.
+- **Result:** 3,450 new products, FZ-587 … FZ-4036 (ids now reach four digits; the edge
+  function, prerender and picture script accept them). 125 are marked out of stock
+  because the store shows them unavailable.
+- **Sections:** the stores' product types are mapped onto FreeZone's sections; 12 new
+  sections (PC components, storage & servers, peripherals, monitors & displays, printers
+  & office, power, accessories & cables, radios & communication, tools & test equipment,
+  education & STEM, gadgets & cameras, software) and new types inside the existing ones.
+- **Names and specs:** English and Arabic names come from each store's own titles, cut
+  before the spec list when a title runs past 80 characters; the specification lines
+  come from the product descriptions in both languages (up to 14 lines). Brands are
+  spelled one way each (FreeZone's spelling where it already has the brand).
+- **Pictures:** all of them, as on the existing products — 640 px squares on white, plus
+  a 320 px copy of the first; a picture repeated within a product is kept once (20,602
+  pictures, ~390 MB). Products now carry `pics` and the product page shows a gallery.
+- **Storefront changes the size needed:** the product list is grouped by section (then
+  by type inside a section) instead of by brand, shows the 15 biggest brands with a
+  "more brands" button, and the sections menu scrolls; spec lines load 100 products at
+  a time instead of one file for all.
+

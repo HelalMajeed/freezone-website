@@ -13,6 +13,7 @@ import {
   normalizeProductId,
   plainText,
   productImage,
+  productImages,
   productName,
   relatedProducts,
   useCatalog,
@@ -25,6 +26,7 @@ import {
   BackArrowIcon,
   CartIcon,
   CheckIcon,
+  ChevronIcon,
   CloseIcon,
   HeartIcon,
   MinusIcon,
@@ -50,7 +52,7 @@ function ProductJsonLd({ p, name, locale, crumbs }: { p: SiteProduct; name: stri
       "@context": "https://schema.org",
       "@type": "Product",
       name,
-      image: [`${base}${productImage(p.id)}`],
+      image: productImages(p).map((src) => `${base}${src}`),
       sku: p.id,
       ...(p.model ? { mpn: p.model } : {}),
       ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
@@ -77,19 +79,45 @@ function ProductJsonLd({ p, name, locale, crumbs }: { p: SiteProduct; name: stri
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(data) }} />;
 }
 
-/** The product picture on its own, as large as the screen allows. */
-function PictureViewer({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+/** The product's pictures on their own, as large as the screen allows; arrows and the arrow keys page through them. */
+function PictureViewer({ pics, start, alt, onClose }: { pics: string[]; start: number; alt: string; onClose: () => void }) {
   const t = useTranslations("Site");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState(start);
+  const many = pics.length > 1;
+  const go = useCallback((by: number) => setAt((i) => (i + by + pics.length) % pics.length), [pics.length]);
   useOverlay(true, onClose, closeRef);
+  useEffect(() => {
+    if (!many) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const rtl = document.documentElement.dir === "rtl";
+      go((e.key === "ArrowRight") !== rtl ? 1 : -1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [many, go]);
   return (
     <div className={styles.viewer} role="dialog" aria-modal="true" aria-label={alt}>
       <button type="button" className={styles.cartScrim} aria-label={t("zoomClose")} tabIndex={-1} onClick={onClose} />
       <div className={styles.viewerBox}>
-        <img src={src} alt={alt} width={640} height={640} className={styles.viewerImg} />
+        <img key={at} src={pics[at]} alt={many ? `${alt} — ${t("picOf", { n: at + 1, total: pics.length })}` : alt} width={640} height={640} className={styles.viewerImg} />
         <button ref={closeRef} type="button" className={`${styles.iconBtn} ${styles.viewerClose}`} aria-label={t("zoomClose")} onClick={onClose}>
           <CloseIcon />
         </button>
+        {many ? (
+          <>
+            <button type="button" className={`${styles.iconBtn} ${styles.picArrow} ${styles.picPrev}`} aria-label={t("picPrev")} onClick={() => go(-1)}>
+              <ChevronIcon className={styles.flipRtl} />
+            </button>
+            <button type="button" className={`${styles.iconBtn} ${styles.picArrow} ${styles.picNext}`} aria-label={t("picNext")} onClick={() => go(1)}>
+              <ChevronIcon className={styles.flipLtr} />
+            </button>
+            <span className={styles.picCount} dir="ltr">
+              {at + 1} / {pics.length}
+            </span>
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -106,9 +134,14 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
   const seen = useSitePrefs((s) => s.seen);
   const recentIds = useSitePrefs((s) => s.recent);
   const setBottomBar = useSiteUi((s) => s.setBottomBar);
-  const { data: features } = useFeatures(locale);
+  const { data: features } = useFeatures(locale, p.id);
   const [qty, setQty] = useState(1);
   const [viewing, setViewing] = useState(false);
+  const pics = productImages(p);
+  /** Which picture is showing (the gallery's thumbnails and arrows change it); back to the first on another product. */
+  const [pick, setPick] = useState({ id: p.id, i: 0 });
+  const shown = pick.id === p.id ? pick.i : 0;
+  const showPic = (i: number) => setPick({ id: p.id, i: (i + pics.length) % pics.length });
   /** The phone bar with price + add shows whenever the main button is off screen (above or below). */
   const [barOn, setBarOn] = useState(false);
   const mediaRef = useRef<HTMLButtonElement>(null);
@@ -223,34 +256,63 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
         </nav>
 
         <div className={styles.detail}>
-          <div className={styles.detailMedia}>
-            <button
-              ref={mediaRef}
-              type="button"
-              className={styles.zoomBtn}
-              aria-label={t("zoom")}
-              onClick={() => setViewing(true)}
-              onPointerMove={onZoomMove}
-              onPointerLeave={onZoomEnd}
-            >
-              <img
-                src={productImage(p.id)}
-                alt={plainName}
-                width={640}
-                height={640}
-                fetchPriority="high"
-                decoding="async"
-                className={styles.detailImg}
-              />
-            </button>
-            {isOut ? (
-              <span className={`${styles.detailBadge} ${styles.detailBadgeOut}`}>{t("badgeOut")}</span>
-            ) : p.flag === "new" ? (
-              <span className={`${styles.detailBadge} ${styles.detailBadgeNew}`}>{t("badgeNew")}</span>
+          <div className={styles.detailGallery}>
+            <div className={styles.detailMedia}>
+              <button
+                ref={mediaRef}
+                type="button"
+                className={styles.zoomBtn}
+                aria-label={t("zoom")}
+                onClick={() => setViewing(true)}
+                onPointerMove={onZoomMove}
+                onPointerLeave={onZoomEnd}
+              >
+                <img
+                  key={shown}
+                  src={pics[shown] ?? productImage(p.id)}
+                  alt={pics.length > 1 ? `${plainName} — ${t("picOf", { n: shown + 1, total: pics.length })}` : plainName}
+                  width={640}
+                  height={640}
+                  fetchPriority={shown === 0 ? "high" : undefined}
+                  decoding="async"
+                  className={styles.detailImg}
+                />
+              </button>
+              {pics.length > 1 ? (
+                <>
+                  <button type="button" className={`${styles.iconBtn} ${styles.picArrow} ${styles.picPrev}`} aria-label={t("picPrev")} onClick={() => showPic(shown - 1)}>
+                    <ChevronIcon className={styles.flipRtl} />
+                  </button>
+                  <button type="button" className={`${styles.iconBtn} ${styles.picArrow} ${styles.picNext}`} aria-label={t("picNext")} onClick={() => showPic(shown + 1)}>
+                    <ChevronIcon className={styles.flipLtr} />
+                  </button>
+                </>
+              ) : null}
+              {isOut ? (
+                <span className={`${styles.detailBadge} ${styles.detailBadgeOut}`}>{t("badgeOut")}</span>
+              ) : p.flag === "new" ? (
+                <span className={`${styles.detailBadge} ${styles.detailBadgeNew}`}>{t("badgeNew")}</span>
+              ) : null}
+              <span className={styles.zoomHint} aria-hidden="true">
+                <ZoomIcon size={18} />
+              </span>
+            </div>
+            {pics.length > 1 ? (
+              <div className={styles.thumbs} role="group" aria-label={t("pictures")}>
+                {pics.map((src, i) => (
+                  <button
+                    key={src}
+                    type="button"
+                    className={`${styles.thumb} ${i === shown ? styles.thumbOn : ""}`}
+                    aria-label={t("picOf", { n: i + 1, total: pics.length })}
+                    aria-pressed={i === shown}
+                    onClick={() => showPic(i)}
+                  >
+                    <img src={src} alt="" width={640} height={640} loading="lazy" decoding="async" />
+                  </button>
+                ))}
+              </div>
             ) : null}
-            <span className={styles.zoomHint} aria-hidden="true">
-              <ZoomIcon size={18} />
-            </span>
           </div>
           <div className={styles.detailInfo}>
             <div className={styles.detailTop}>
@@ -386,7 +448,7 @@ function ProductView({ p, catalog }: { p: SiteProduct; catalog: SiteCatalog }) {
       </div>
 
       <InLayer>
-        {viewing ? <PictureViewer src={productImage(p.id)} alt={plainName} onClose={() => setViewing(false)} /> : null}
+        {viewing ? <PictureViewer pics={pics} start={shown} alt={plainName} onClose={() => setViewing(false)} /> : null}
         {barOn && !isOut ? (
           <div className={styles.buyBar}>
             <span className={styles.buyBarPrice}>

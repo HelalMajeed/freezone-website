@@ -15,7 +15,7 @@ import sharp from "sharp";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [id, source] = process.argv.slice(2);
 
-if (!/^FZ-\d{3}$/.test(id ?? "") || !source) {
+if (!/^FZ-\d{3,4}$/.test(id ?? "") || !source) {
   console.error("usage: node scripts/catalog-picture.mjs FZ-123 path/to/photo");
   process.exit(1);
 }

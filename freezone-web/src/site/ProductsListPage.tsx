@@ -22,6 +22,9 @@ import { useSitePrefs } from "./prefs";
 import { GhostCard, ProductCard } from "./ProductCard";
 import styles from "./site.module.css";
 
+/** Brand chips shown before "more brands". */
+const TOP_BRANDS = 15;
+
 /** Filter links keep the page where it is instead of jumping to the top (see ScrollToTop). */
 const KEEP_SCROLL = { keepScroll: true } as const;
 
@@ -74,6 +77,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
    */
   const addSearch = useSitePrefs((st) => st.addSearch);
   const [typed, setTyped] = useState(urlFilters.q);
+  const [moreBrands, setMoreBrands] = useState(false);
   const written = useRef(urlFilters.q);
   useEffect(() => {
     if (urlFilters.q !== written.current) {
@@ -131,6 +135,13 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
   const brandLabel = (b: string) => b || t("otherBrands");
   const count = (list: { brand: string }[], b: string) => list.filter((p) => p.brand === b).length;
   const all = catalog.products;
+  /* With hundreds of brands the row shows the biggest ones (and the chosen one); the rest open on demand. */
+  const byCount = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of catalog.products) n.set(p.brand, (n.get(p.brand) ?? 0) + 1);
+    return [...catalog.brands].sort((a, b) => (n.get(b) ?? 0) - (n.get(a) ?? 0) || Number(a === "") - Number(b === ""));
+  }, [catalog]);
+  const brandChips = moreBrands ? byCount : byCount.filter((b, i) => i < TOP_BRANDS || b === filters.brand);
 
   const title =
     filters.brand !== "all"
@@ -163,12 +174,20 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
   };
 
   const shown = view.sectioned ? [] : view.list.slice((view.page - 1) * PAGE_SIZE, view.page * PAGE_SIZE);
-  const sections = view.sectioned
-    ? catalog.brands.flatMap((b) => {
-        const mine = view.list.filter((p) => p.brand === b);
-        return mine.length ? [{ brand: b, n: mine.length, items: mine.slice(0, SECTION_SIZE) }] : [];
-      })
-    : [];
+  /* Unfiltered, the list shows a row per section of the store; inside a section, a row per type. */
+  const sections = !view.sectioned
+    ? []
+    : filters.cat === "all"
+      ? catalog.cats.flatMap((c) => {
+          const mine = view.list.filter((p) => p.cat === c.id);
+          return mine.length ? [{ key: c.id, label: labelOf(c, locale), to: { cat: c.id }, n: mine.length, items: mine.slice(0, SECTION_SIZE) }] : [];
+        })
+      : catalog.subs.flatMap((sub) => {
+          const mine = sub.cat === filters.cat ? view.list.filter((p) => p.sub === sub.id) : [];
+          return mine.length
+            ? [{ key: sub.id, label: labelOf(sub, locale), to: { cat: filters.cat, sub: sub.id }, n: mine.length, items: mine.slice(0, SECTION_SIZE) }]
+            : [];
+        });
 
   return (
     <section className={styles.page}>
@@ -224,7 +243,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
 
         <div ref={topRef} role="group" aria-label={t("filterBrand")} className={styles.chipRow}>
           <span className={styles.chipLabel}>{t("filterBrand")}</span>
-          {["all", ...catalog.brands].map((b) => {
+          {["all", ...brandChips].map((b) => {
             const on = b === filters.brand;
             return (
               <RouterLink
@@ -241,6 +260,11 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
               </RouterLink>
             );
           })}
+          {byCount.length > TOP_BRANDS ? (
+            <button type="button" className={`${styles.chip} ${styles.chipBrand}`} aria-expanded={moreBrands} onClick={() => setMoreBrands((v) => !v)}>
+              <span>{moreBrands ? t("fewerBrands") : t("moreBrands", { count: byCount.length - TOP_BRANDS })}</span>
+            </button>
+          ) : null}
         </div>
 
         {view.ownCats.length > 1 ? (
@@ -340,17 +364,13 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
         {view.sectioned && sections.length > 0 ? (
           <div className={styles.sections}>
             {sections.map((s) => (
-              <section key={s.brand || "other"} className={styles.brandSection}>
+              <section key={s.key} className={styles.brandSection}>
                 <div className={styles.brandHead}>
                   <h2 className={styles.h2}>
-                    <span>{brandLabel(s.brand)}</span>
+                    <span>{s.label}</span>
                     <span className={styles.h2Count}>{t("itemsCount", { count: s.n })}</span>
                   </h2>
-                  <RouterLink
-                    to={href({ brand: s.brand, page: 1 })}
-                    className={styles.pillBtn}
-                    aria-label={t("viewAllOf", { name: brandLabel(s.brand) })}
-                  >
+                  <RouterLink to={href({ ...s.to, page: 1 })} className={styles.pillBtn} aria-label={t("viewAllOf", { name: s.label })}>
                     <span>{t("viewAll")}</span>
                     <ChevronIcon size={18} className={styles.flipLtr} />
                   </RouterLink>
