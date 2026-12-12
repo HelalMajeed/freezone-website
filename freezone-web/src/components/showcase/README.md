@@ -123,6 +123,17 @@ on a phone. What keeps it smooth:
   `*_floor.webp`); the films' generated light sweeps, focus and dimming are
   re-drawn as moves and veils in `motionFast.css`, which loads after the generated
   `homeMotion.css`; films not playing are not drawn.
+- **On an upright phone, keep memory small: no 3D, no filter or mask on anything
+  big** (A-37). Safari draws a big flat layer only where it is on screen, but a
+  layer in 3D, or with a filter or mask, it keeps whole at three times the screen's
+  resolution — past a few hundred MB it closes the tab ("A problem repeatedly
+  occurred", again on every reload). So on a phone: the films are flat
+  (`Cinema.tsx › FILM_HTML_PHONE`: no `translateZ` planes or `preserve-3d`; the
+  slow drift zooms without turning, `fzcKbFlat`), only the playing film is drawn
+  (`.fzh-bn-off` is `display: none`), the light streaks and the films' edge masks
+  are off, the camera drifts flat (`fzcHandheld`), the rays are screen-sized, the
+  wall turns without tilting back (`Scenes.tsx › Wall`) and the Aswar set zooms
+  without its blur. Desktop keeps all of it.
 - **Read the scroll once a frame** (`onPageScroll`), never in a scroll event.
 - **Card tilt and light** (`Cards.tsx › lean`) are set once a frame as registered,
   non-inherited properties, so the card's insides are not restyled on every move.

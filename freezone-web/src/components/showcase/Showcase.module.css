@@ -2938,12 +2938,49 @@
 
   .cineStage {
     top: calc(var(--screen) * 0.45 - var(--bh) / 2);
-    perspective: 900px;
   }
 
-  /* The camera drifts, like a hand-held shot. */
+  /* The camera drifts, like a hand-held shot. Flat, not turning in depth: a 3D
+     camera around the films made Safari keep every moving piece of both films
+     as its own full-size picture, more memory than an iPhone gives a page — it
+     closed the tab ("A problem repeatedly occurred", ASSUMPTIONS A-37). */
   .cineBand {
-    animation: fzcDrift3d 9s ease-in-out infinite alternate;
+    animation: fzcHandheld 9s ease-in-out infinite alternate;
+  }
+
+  /* The Aswar set (a picture four screens wide) only zooms in on a phone: a blur
+     and brightness animated over it every frame meant drawing it whole, with its
+     filter, at full resolution. */
+  .aswarSet {
+    filter: none !important;
+    will-change: transform;
+  }
+
+  /* The film's slow drift keeps its zoom but not its turn in depth (the films
+     are flat on a phone: Cinema.tsx › FILM_HTML_PHONE). */
+  .cine :global(.fzh-bn-img) {
+    animation-name: fzcKbFlat !important;
+  }
+
+  /* The film's edges barely show on a phone (it is three screens wide), so the
+     mask that fades them — a second full-size layer per film — is left off. */
+  .cine :global([class*="fzh-rk"]) {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  /* The wall stays flat on a phone (Scenes.tsx › Wall), so it needs no depth. */
+  .wall {
+    perspective: none;
+  }
+
+  /* For the same reason: films that are not on screen are not kept at all, and
+     the light streaks (a masked copy of the whole film each) stay off — the
+     cut's flash, sweep and glint still run across the picture. */
+  .cine :global(.fzh-bn.fzh-bn-off),
+  .cine :global(.fzh-rlb) {
+    /* !important: the streak's generated markup carries its own inline display. */
+    display: none !important;
   }
 
   .cineIdle .cineBand {
@@ -3007,7 +3044,9 @@
     position: absolute;
     left: 50%;
     top: 46%;
-    width: 220vmax;
+    /* About the screen's width: the rays fade out well inside it (the mask), so a
+       wider square only cost memory. */
+    width: min(150vw, 720px);
     aspect-ratio: 1 / 1;
     translate: -50% -50%;
     background: repeating-conic-gradient(
@@ -3191,14 +3230,23 @@
   }
 }
 
-@keyframes fzcDrift3d {
+@keyframes fzcKbFlat {
   from {
-    rotate: y -2.6deg;
-    translate: 0 -1.2%;
+    transform: scale(1.035);
   }
   to {
-    rotate: y 2.6deg;
-    translate: 0 1.2%;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes fzcHandheld {
+  from {
+    rotate: -0.6deg;
+    translate: -1.2% -1.2%;
+  }
+  to {
+    rotate: 0.6deg;
+    translate: 1.2% 1.2%;
   }
 }
 
