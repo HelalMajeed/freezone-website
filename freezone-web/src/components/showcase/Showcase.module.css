@@ -2924,8 +2924,7 @@
 .cineShade,
 .cutRays,
 .cutBlink,
-.cutGlitch,
-.chapterDone {
+.cutGlitch {
   display: none;
 }
 
@@ -2988,7 +2987,8 @@
     position: absolute;
     z-index: 8;
     inset-inline: var(--pad);
-    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    /* The button sits on the opposite side from the round WhatsApp button in the corner. */
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
@@ -2996,52 +2996,9 @@
     pointer-events: none;
   }
 
-  /* The bars along the bottom, like a story: done, playing, to come. */
+  /* No player bar on a phone: the films run by themselves, a swipe changes them. */
   .chapters {
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    align-items: center;
-    gap: 5px;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .chapter {
-    gap: 0;
-    padding: 14px 0;
-  }
-
-  .chapterText {
     display: none;
-  }
-
-  .chapterLine {
-    height: 3px;
-    background: rgba(255, 255, 255, 0.3);
-  }
-
-  .chapterOn .chapterLine {
-    height: 4px;
-  }
-
-  .chapterDone {
-    display: block;
-    position: absolute;
-    inset: 0;
-    background: #ffffff;
-  }
-
-  .chapterFill {
-    background: #ffffff;
-    box-shadow: 0 0 10px color-mix(in srgb, #ffffff 70%, transparent);
-  }
-
-  .tapeGo {
-    width: 38px;
-    height: 38px;
-    margin-inline-end: 6px;
   }
 
   /* Light rays turning out of the middle of the picture as a film arrives. */

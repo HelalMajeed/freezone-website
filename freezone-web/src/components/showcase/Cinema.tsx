@@ -183,8 +183,8 @@ type FilmState = {
  * On a narrow screen the film is shown larger than the page is wide and the
  * view travels slowly from side to side across it. On a phone it fills the
  * screen like an upright video: the film nearly as tall as the screen, the
- * camera drifting, a caption with the brand, its line and a button over the
- * bottom of the picture, and a bar per film along the bottom like a story.
+ * camera drifting, and a caption with the brand, its line and a button over
+ * the bottom of the picture (no player bar: the films run by themselves).
  *
  * Step through with the arrows, the chapter marks, the keyboard arrows or a
  * swipe; a click or tap opens what the film shows. `play` is false while the
@@ -553,8 +553,7 @@ export function Cinema({
               <span className={styles.chapterName}>{name}</span>
             </span>
             <span className={styles.chapterLine} aria-hidden="true">
-              {k < slide && play ? <span className={styles.chapterDone} /> : null}
-            {k === slide && play ? (
+              {k === slide && play ? (
                 /* Fills while this film's time runs; re-keyed so it starts again on every change. */
                 <span
                   key={`${slide}-${timerKey}-${filmMs}`}

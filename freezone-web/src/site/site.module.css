@@ -967,7 +967,7 @@ a.footLine {
 
 .cartTotal {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-size: 15px;
@@ -3306,32 +3306,38 @@ a.contactCard:hover {
 
 /* Search results and cart lines arrive one after another. */
 .hitList > li,
-.cartItem {
+.cartItem,
+.line {
   animation: fzListIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .hitList > li:nth-child(2),
-.cartItem:nth-child(2) {
+.cartItem:nth-child(2),
+.line:nth-child(2) {
   animation-delay: 0.04s;
 }
 
 .hitList > li:nth-child(3),
-.cartItem:nth-child(3) {
+.cartItem:nth-child(3),
+.line:nth-child(3) {
   animation-delay: 0.08s;
 }
 
 .hitList > li:nth-child(4),
-.cartItem:nth-child(4) {
+.cartItem:nth-child(4),
+.line:nth-child(4) {
   animation-delay: 0.12s;
 }
 
 .hitList > li:nth-child(5),
-.cartItem:nth-child(5) {
+.cartItem:nth-child(5),
+.line:nth-child(5) {
   animation-delay: 0.16s;
 }
 
 .hitList > li:nth-child(n + 6),
-.cartItem:nth-child(n + 6) {
+.cartItem:nth-child(n + 6),
+.line:nth-child(n + 6) {
   animation-delay: 0.2s;
 }
 
@@ -3946,5 +3952,638 @@ a.contactCard:hover {
   .fChevron {
     animation: none;
     transition: none;
+  }
+}
+
+/* ── Cart lines (cart panel and order summary) ───────────── */
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid #f0efed;
+}
+
+.line:last-child {
+  border-bottom: 0;
+}
+
+.lineThumb {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  background: #f5f5f4;
+}
+
+.lineThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+/* How many of this product, on the picture's corner. */
+.lineBadge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.lineInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lineName {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 700;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.lineName:hover {
+  color: #c90000;
+}
+
+.lineMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: #78716c;
+}
+
+.lineRow {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.linePrice {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* A changed total and quantity land with a small bump. */
+.lineAmount,
+.qtyNum {
+  display: inline-block;
+  animation: fzLineBump 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes fzLineBump {
+  from {
+    scale: 0.82;
+    opacity: 0.4;
+  }
+}
+
+.qtyBtn:disabled {
+  color: #d6d3d1;
+  cursor: default;
+}
+
+.qtyBtn:not(:disabled):hover {
+  background: #f5f5f4;
+}
+
+.linesCompact .lineThumb {
+  width: 64px;
+  height: 64px;
+}
+
+/* ── Cart panel ──────────────────────────────────────────── */
+
+.cartTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cartHeadCount {
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 8px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #c90000;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cartScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 8px;
+}
+
+.site a.cartMoreLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #57534e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.site a.cartMoreLink:hover {
+  color: #c90000;
+}
+
+.cartTotalLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cartTotalSub {
+  font-size: 12px;
+  font-weight: 500;
+  color: #78716c;
+}
+
+.cartScroll .trustRow {
+  margin-top: 8px;
+}
+
+.cartScroll .cartClear {
+  display: block;
+  margin: 8px auto 0;
+}
+
+.cartGo {
+  gap: 8px;
+}
+
+.cartGo svg {
+  transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cartGo:hover svg {
+  translate: calc(var(--fz-dir, 1) * 4px) 0;
+}
+
+/* Three short reasons to go on: how it arrives, how it is paid, who confirms it. */
+.trustRow {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.trustRow li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: #f5f5f4;
+  color: #44403c;
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  text-align: center;
+}
+
+.trustRow svg {
+  color: #c90000;
+}
+
+.cartClearSure {
+  color: #c90000;
+  font-weight: 700;
+}
+
+.cartEmptyMark {
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #f5f5f4;
+  color: #a8a29e;
+  animation: fzPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.cartStart {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 6px 8px;
+}
+
+/* ── Order page ──────────────────────────────────────────── */
+
+/* Cart → your details → send on WhatsApp. */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  counter-reset: none;
+}
+
+.step {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a8a29e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The line between two steps, red once the step before it is done. */
+.step:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e7e5e4;
+}
+
+.stepDone:not(:last-child)::after {
+  background: #c90000;
+}
+
+.stepNum {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #e7e5e4;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stepDone {
+  color: #0a0a0a;
+}
+
+.stepDone .stepNum {
+  border-color: #c90000;
+  background: #c90000;
+  color: #ffffff;
+}
+
+.stepNow {
+  color: #0a0a0a;
+}
+
+.stepNow .stepNum {
+  border-color: #0a0a0a;
+  background: #0a0a0a;
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(10, 10, 10, 0.08);
+}
+
+@container (max-width: 520px) {
+  .step:not(.stepNow) .stepName {
+    display: none;
+  }
+
+  .step:not(.stepNow) {
+    flex: 0 1 auto;
+  }
+
+  .step:not(:last-child)::after {
+    min-width: 18px;
+  }
+}
+
+/* Delivery or pickup: a card each, with a line on what it means and a round tick. */
+.choiceTall {
+  min-height: 72px;
+  padding: 12px 14px;
+  align-items: center;
+}
+
+.choiceIcon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #f5f5f4;
+  color: #44403c;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.choiceOn .choiceIcon {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+.choiceText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choiceHint {
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: #78716c;
+}
+
+.choiceDot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid #d6d3d1;
+  border-radius: 999px;
+  transition: border-width 0.2s ease, border-color 0.2s ease;
+}
+
+.choiceOn .choiceDot {
+  border: 6px solid #c90000;
+}
+
+.choiceOn {
+  background: #fafaf9;
+}
+
+/* A field and the tick that shows once it is right. */
+.fieldWrap {
+  position: relative;
+  display: block;
+}
+
+.fieldOk {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 12px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  pointer-events: none;
+  animation: fzPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* The select's own arrow sits where the tick would. */
+.fieldWrap:has(select) .fieldOk {
+  inset-inline-end: 40px;
+}
+
+.fieldWrap:has(textarea) .fieldOk {
+  display: none;
+}
+
+.fieldHint {
+  font-size: 13px;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.site .fieldWrap .input:not(textarea) {
+  padding-inline-end: 44px;
+}
+
+/* The summary: a title on wide screens; on narrow ones a bar that folds the products away. */
+.sumToggle {
+  display: none;
+}
+
+.sumBody {
+  display: block;
+}
+
+.sumFree {
+  color: #15803d;
+  font-weight: 700;
+}
+
+@container (max-width: 879px) {
+  .sumTitle {
+    display: none;
+  }
+
+  .sumToggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #0a0a0a;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .sumToggleText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+
+  .sumToggleTotal {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 17px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .sumBody {
+    display: none;
+  }
+
+  .sumBodyOpen {
+    display: block;
+    animation: fzListIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .summary .sumRows {
+    display: none;
+  }
+
+  .summary:has(.sumBodyOpen) .sumRows {
+    display: flex;
+  }
+
+  .summary {
+    gap: 10px;
+  }
+}
+
+/* What happens after the button, in three short steps. */
+.nextBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f5f5f4;
+}
+
+.nextTitle {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.nextList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: next;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nextList li {
+  counter-increment: next;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #44403c;
+}
+
+.nextList li::before {
+  content: counter(next);
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #c90000;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Phones: the total and the send button stay within reach while the form scrolls. */
+.coBar {
+  position: fixed;
+  z-index: 35;
+  inset-inline: 0;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #ffffff;
+  border-top: 1px solid #e7e5e4;
+  box-shadow: 0 -10px 24px -18px rgba(10, 10, 10, 0.4);
+  animation: fzToast 0.25s ease both;
+}
+
+@container (max-width: 879px) {
+  .coBar {
+    display: flex;
+  }
+}
+
+.coBarTotal {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.coBarLabel {
+  font-size: 12px;
+  color: #78716c;
+}
+
+.coBarBtn {
+  flex: 0 1 220px;
+  min-height: 50px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lineAmount,
+  .qtyNum,
+  .cartEmptyMark,
+  .fieldOk,
+  .sumBodyOpen,
+  .coBar {
+    animation: none;
   }
 }
