@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { Seo } from "@/components/seo/Seo";
 import {
   buildListView,
+  countFilters,
   filtersQuery,
-  formatMoney,
   labelOf,
   PAGE_SIZE,
-  PRICE_RANGES,
   readFilters,
   SECTION_SIZE,
   SORT_KEYS,
@@ -17,17 +16,14 @@ import {
   type SiteCatalog,
   type SortKey,
 } from "./catalog";
-import { CheckIcon, ChevronDownIcon, ChevronIcon, CloseIcon, SearchIcon } from "./icons";
+import { ActiveFilters, FilterPanel, KEEP_SCROLL, NO_FILTERS } from "./FilterPanel";
+import { ChevronDownIcon, ChevronIcon, CloseIcon, FilterIcon, SearchIcon } from "./icons";
+import { useOverlay } from "./overlay";
 import { useSitePrefs } from "./prefs";
 import { GhostCard, ProductCard } from "./ProductCard";
 import { reveal, Words } from "./reveal";
+import { normText, runSearch, tokens, warmSearch } from "./search";
 import styles from "./site.module.css";
-
-/** Brand chips shown before "more brands". */
-const TOP_BRANDS = 15;
-
-/** Filter links keep the page where it is instead of jumping to the top (see ScrollToTop). */
-const KEEP_SCROLL = { keepScroll: true } as const;
 
 const SORT_LABEL: Record<SortKey, string> = {
   default: "sortDefault",
@@ -50,6 +46,13 @@ export function pageWindow(page: number, pages: number): number[] {
   return out;
 }
 
+/** The search without one word (as compared): what "search without X" offers. */
+export function dropWord(typed: string, word: string): string {
+  const parts = typed.trim().split(/\s+/);
+  const kept = parts.filter((w) => tokens(normText(w)).join(" ") !== word);
+  return (kept.length < parts.length ? kept : parts.filter((w) => !normText(w).includes(word))).join(" ");
+}
+
 function ListSkeleton() {
   return (
     <div className={styles.grid} aria-hidden="true">
@@ -69,6 +72,8 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
   const base = `/${locale}/products`;
   const rowSize = useRowSize();
 
+  useEffect(() => warmSearch(catalog), [catalog]);
+
   const urlFilters = useMemo(() => readFilters(catalog, params), [catalog, params]);
 
   /**
@@ -79,7 +84,6 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
    */
   const addSearch = useSitePrefs((st) => st.addSearch);
   const [typed, setTyped] = useState(urlFilters.q);
-  const [moreBrands, setMoreBrands] = useState(false);
   const written = useRef(urlFilters.q);
   useEffect(() => {
     if (urlFilters.q !== written.current) {
@@ -92,7 +96,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
     const timer = window.setTimeout(() => {
       written.current = typed;
       navigate(`${base}${filtersQuery({ ...urlFilters, q: typed, page: 1 })}`, { replace: true, state: KEEP_SCROLL });
-    }, 300);
+    }, 350);
     return () => window.clearTimeout(timer);
   }, [typed, urlFilters, base, navigate]);
 
@@ -100,8 +104,19 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
     () => (typed === urlFilters.q ? urlFilters : { ...urlFilters, q: typed, page: 1 }),
     [urlFilters, typed],
   );
-  const view = useMemo(() => buildListView(catalog, filters), [catalog, filters]);
-  const href = (patch: Partial<ListFilters>) => `${base}${filtersQuery({ ...filters, ...patch })}`;
+  /* Typing stays instant; the list catches up a beat later on slow phones. */
+  const shownFilters = useDeferredValue(filters);
+  const view = useMemo(() => buildListView(catalog, shownFilters), [catalog, shownFilters]);
+  /** Address with some filters changed: back to the first page unless a page is given. */
+  const href = useCallback(
+    (patch: Partial<ListFilters>) => `${base}${filtersQuery({ ...filters, page: 1, ...patch })}`,
+    [base, filters],
+  );
+  const setSearch = (q: string) => {
+    setTyped(q);
+    written.current = q;
+    navigate(`${base}${filtersQuery({ ...filters, q, page: 1 })}`, { replace: true, state: KEEP_SCROLL });
+  };
 
   /** The header's search button lands here asking for the box. */
   const inputRef = useRef<HTMLInputElement>(null);
@@ -112,16 +127,22 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
     inputRef.current?.scrollIntoView({ block: "center" });
   }, [wantsSearch, location.key]);
 
-  /** After a filter change, bring the filters back into view if they scrolled away. */
+  /* Phones: the filters open in a sheet from the bottom. */
+  const [sheet, setSheet] = useState(false);
+  const sheetRef = useRef<HTMLButtonElement>(null);
+  const closeSheet = useCallback(() => setSheet(false), []);
+  useOverlay(sheet, closeSheet, sheetRef);
+
+  /** After a filter change, bring the top of the results back into view if it scrolled away. */
   const topRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
-  const filterKey = `${filters.brand}|${filters.cat}|${filters.sub}|${filters.sort}|${filters.price}|${filters.stock}`;
-  const lastFilterKey = useRef("");
+  const filterKey = filtersQuery({ ...filters, q: "", page: 1 });
+  const lastFilterKey = useRef<string | null>(null);
   useEffect(() => {
-    const first = lastFilterKey.current === "";
+    const first = lastFilterKey.current === null;
     if (lastFilterKey.current === filterKey) return;
     lastFilterKey.current = filterKey;
-    /** On phones each filter is one swipeable line: slide the chosen chip to its middle. */
+    /** On phones the quick sections are one swipeable line: slide the chosen chip to its middle. */
     for (const chip of stackRef.current?.querySelectorAll<HTMLElement>('[role="group"] [aria-current="true"]') ?? []) {
       const row = chip.parentElement;
       if (!row || row.scrollWidth <= row.clientWidth) continue;
@@ -129,50 +150,20 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
       const r = row.getBoundingClientRect();
       row.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2) });
     }
-    if (first) return;
+    if (first || sheet) return;
     const el = topRef.current;
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
-  }, [filterKey]);
-
-  const brandLabel = (b: string) => b || t("otherBrands");
-  const all = catalog.products;
-  /* Products per brand, counted once (there are hundreds of brands). */
-  const brandCount = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const p of catalog.products) n.set(p.brand, (n.get(p.brand) ?? 0) + 1);
-    return n;
-  }, [catalog]);
-  /* With hundreds of brands the row shows the biggest ones (and the chosen one); the rest open on demand. */
-  const byCount = useMemo(
-    () => [...catalog.brands].sort((a, b) => (brandCount.get(b) ?? 0) - (brandCount.get(a) ?? 0) || Number(a === "") - Number(b === "")),
-    [catalog, brandCount],
-  );
-  const brandChips = moreBrands ? byCount : byCount.filter((b, i) => i < TOP_BRANDS || b === filters.brand);
+  }, [filterKey, sheet]);
 
   const title =
-    filters.brand !== "all"
-      ? `${brandLabel(filters.brand)} — ${t("products")}`
+    filters.brands.length === 1
+      ? `${filters.brands[0] || t("otherBrands")} — ${t("products")}`
       : view.cat !== "all"
         ? `${labelOf(catalog.catById.get(view.cat), locale)} — ${t("products")}`
         : t("seoProductsTitle");
 
-  /** Sort, price and availability are controls, not links: they rewrite the address in place. */
-  const apply = (patch: Partial<ListFilters>) =>
-    navigate(href({ ...patch, page: 1 }), { replace: true, state: KEEP_SCROLL });
-  const priceLabel = (r: (typeof PRICE_RANGES)[number]) =>
-    r.min === 0
-      ? t("priceUnder", { max: formatMoney(r.max ?? 0) })
-      : r.max === null
-        ? t("priceOver", { min: formatMoney(r.min) })
-        : t("priceBetween", { min: formatMoney(r.min), max: formatMoney(r.max) });
-  const narrowed =
-    filters.brand !== "all" ||
-    filters.cat !== "all" ||
-    filters.sub !== "all" ||
-    filters.sort !== "default" ||
-    filters.price !== "all" ||
-    filters.stock ||
-    typed.trim() !== "";
+  const narrowed = countFilters(filters);
+  const clearSearch = () => setSearch("");
   const clearAll = () => {
     written.current = "";
     setTyped("");
@@ -195,6 +186,15 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
             : [];
         });
 
+  const search = view.search;
+  const q = shownFilters.q.trim();
+  /* With filters on and nothing left, how many the search alone finds. */
+  const withoutFilters = view.list.length === 0 && q && narrowed > 0 ? runSearch(catalog, q).products.length : 0;
+  /* Quick sections on phones: the sections, or the chosen section's types. */
+  const quick = filters.cat === "all" ? view.cats.map((c) => ({ id: c.id, n: c.n, cat: true })) : view.subs.map((s) => ({ id: s.id, n: s.n, cat: false }));
+
+  const panel = <FilterPanel catalog={catalog} filters={filters} view={view} href={href} />;
+
   return (
     <section className={styles.page}>
       {/* One indexable address for the whole list: filtered views point back at it. */}
@@ -214,10 +214,10 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
               <Words text={t("products")} />
             </h1>
             <span className={styles.count} aria-live="polite">
-              {t("productCount", { count: view.list.length })}
+              {q ? t("resultsFor", { count: view.list.length, q }) : t("itemsCount", { count: view.list.length })}
             </span>
           </div>
-          <label className={styles.searchBox}>
+          <label className={`${styles.searchBox} ${styles.listSearch}`}>
             <SearchIcon size={20} />
             <input
               ref={inputRef}
@@ -225,13 +225,18 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") addSearch(typed);
+                if (e.key === "Enter") {
+                  addSearch(typed);
+                  inputRef.current?.blur();
+                }
               }}
-              placeholder={t("searchPlaceholder")}
+              placeholder={t("searchHintLong")}
               aria-label={t("searchAria")}
               className={styles.searchInput}
               enterKeyHint="search"
               autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
             />
             {typed ? (
               <button
@@ -239,7 +244,7 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
                 className={styles.searchClear}
                 aria-label={t("searchClear")}
                 onClick={() => {
-                  setTyped("");
+                  clearSearch();
                   inputRef.current?.focus();
                 }}
               >
@@ -249,218 +254,242 @@ function ProductList({ catalog }: { catalog: SiteCatalog }) {
           </label>
         </div>
 
-        <div ref={topRef} role="group" aria-label={t("filterBrand")} className={styles.chipRow}>
-          <span className={styles.chipLabel}>{t("filterBrand")}</span>
-          {["all", ...brandChips].map((b, i) => {
-            const on = b === filters.brand;
-            return (
-              <RouterLink
-                key={b || "other"}
-                {...reveal(Math.min(i, 16), "pop")}
-                to={href({ brand: b, cat: "all", sub: "all", page: 1 })}
-                state={KEEP_SCROLL}
-                aria-current={on ? "true" : undefined}
-                className={`${styles.chip} ${styles.chipBrand} ${on ? styles.chipBrandOn : ""}`}
-              >
-                <span>{b === "all" ? t("all") : brandLabel(b)}</span>
-                <span className={styles.chipNum} dir="ltr">
-                  {b === "all" ? all.length : (brandCount.get(b) ?? 0)}
-                </span>
-              </RouterLink>
-            );
-          })}
-          {byCount.length > TOP_BRANDS ? (
-            <button type="button" className={`${styles.chip} ${styles.chipBrand}`} aria-expanded={moreBrands} onClick={() => setMoreBrands((v) => !v)}>
-              <span>{moreBrands ? t("fewerBrands") : t("moreBrands", { count: byCount.length - TOP_BRANDS })}</span>
+        {search && (search.mode === "fixed" || search.mode === "layout") && search.readAs ? (
+          <div className={styles.notice} role="status">
+            <span>{search.mode === "layout" ? t("noticeLayout", { q: search.readAs }) : t("noticeFixed", { q: search.readAs })}</span>
+            <button type="button" className={styles.noticeBtn} onClick={() => setSearch(search.readAs ?? "")}>
+              {t("noticeUse", { q: search.readAs })}
             </button>
-          ) : null}
-        </div>
-
-        {view.ownCats.length > 1 ? (
-          <div role="group" aria-label={t("filterCat")} className={styles.chipRow}>
-            <span className={styles.chipLabel}>{t("filterCat")}</span>
-            {[{ id: "all", ar: "", en: "" }, ...view.ownCats].map((c, i) => {
-              const on = c.id === view.cat;
-              return (
-                <RouterLink
-                  key={c.id}
-                  {...reveal(Math.min(i, 16), "pop")}
-                  to={href({ cat: c.id, sub: "all", page: 1 })}
-                  state={KEEP_SCROLL}
-                  aria-current={on ? "true" : undefined}
-                  className={`${styles.chip} ${styles.chipCat} ${on ? styles.chipCatOn : ""}`}
-                >
-                  <span>{c.id === "all" ? t("all") : labelOf(c, locale)}</span>
-                  <span className={styles.chipNum} dir="ltr">
-                    {c.id === "all" ? view.inBrand.length : view.inBrand.filter((p) => p.cat === c.id).length}
-                  </span>
-                </RouterLink>
-              );
-            })}
+          </div>
+        ) : null}
+        {search && search.mode === "partial" ? (
+          <div className={styles.notice} role="status">
+            <span>{t("noticePartial")}</span>
+            {search.missing.map((w) => (
+              <button key={w} type="button" className={styles.noticeBtn} onClick={() => setSearch(dropWord(typed, w))}>
+                {t("noticeDrop", { w })}
+              </button>
+            ))}
           </div>
         ) : null}
 
-        {view.cat !== "all" && view.ownSubs.length > 1 ? (
-          <div role="group" aria-label={t("filterSub")} className={styles.chipRow}>
-            <span className={styles.chipLabel}>{t("filterSub")}</span>
-            {[{ id: "all", cat: view.cat, ar: "", en: "" }, ...view.ownSubs].map((s, i) => {
-              const on = s.id === filters.sub;
-              return (
-                <RouterLink
-                  key={s.id}
-                  {...reveal(Math.min(i, 16), "pop")}
-                  to={href({ cat: view.cat, sub: s.id, page: 1 })}
-                  state={KEEP_SCROLL}
-                  aria-current={on ? "true" : undefined}
-                  className={`${styles.chip} ${styles.chipSub} ${on ? styles.chipSubOn : ""}`}
-                >
-                  <span>{s.id === "all" ? t("all") : labelOf(s, locale)}</span>
-                  <span className={styles.chipNum} dir="ltr">
-                    {s.id === "all" ? view.inCat.length : view.inCat.filter((p) => p.sub === s.id).length}
-                  </span>
+        <div className={styles.listLayout}>
+          <aside className={styles.filterSide} aria-label={t("filtersTitle")}>
+            <div className={styles.filterSideHead}>
+              <h2 className={styles.filterSideTitle}>{t("filtersTitle")}</h2>
+              {narrowed > 0 ? (
+                <RouterLink to={href(NO_FILTERS)} replace state={KEEP_SCROLL} className={styles.activeClear}>
+                  {t("clearFilters")}
                 </RouterLink>
-              );
-            })}
-          </div>
-        ) : null}
+              ) : null}
+            </div>
+            {panel}
+          </aside>
 
-        <div role="group" aria-label={t("listTools")} className={styles.tools2}>
-          <label className={styles.selectPill}>
-            <span className={styles.selectLabel}>{t("sortLabel")}</span>
-            <select
-              className={styles.select}
-              value={filters.sort}
-              onChange={(e) => apply({ sort: e.target.value as SortKey })}
-            >
-              {SORT_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {t(SORT_LABEL[k])}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon />
-          </label>
-          <label className={styles.selectPill}>
-            <span className={styles.selectLabel}>{t("priceLabel")}</span>
-            <select className={styles.select} value={filters.price} onChange={(e) => apply({ price: e.target.value })}>
-              <option value="all">{t("priceAll")}</option>
-              {PRICE_RANGES.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {priceLabel(r)}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon />
-          </label>
-          <label className={`${styles.togglePill} ${filters.stock ? styles.togglePillOn : ""}`}>
-            <input
-              type="checkbox"
-              className={styles.srOnly}
-              checked={filters.stock}
-              onChange={(e) => apply({ stock: e.target.checked })}
-            />
-            <span className={styles.toggleBox} aria-hidden="true">
-              {filters.stock ? <CheckIcon size={14} /> : null}
-            </span>
-            <span>{t("stockOnly")}</span>
-          </label>
-          {narrowed ? (
-            <button type="button" className={styles.clearBtn} onClick={clearAll}>
-              <CloseIcon size={16} />
-              <span>{t("clearFilters")}</span>
-            </button>
-          ) : null}
-        </div>
-
-        {view.sectioned && sections.length > 0 ? (
-          <div className={styles.sections}>
-            {sections.map((s) => (
-              <section key={s.key} className={styles.brandSection}>
-                <div className={styles.brandHead} {...reveal(0, "side")}>
-                  <h2 className={styles.h2}>
-                    <span>{s.label}</span>
-                    <span className={styles.h2Count}>{t("itemsCount", { count: s.n })}</span>
-                  </h2>
-                  <RouterLink to={href({ ...s.to, page: 1 })} className={styles.pillBtn} aria-label={t("viewAllOf", { name: s.label })}>
-                    <span>{t("viewAll")}</span>
-                    <ChevronIcon size={18} className={styles.flipLtr} />
-                  </RouterLink>
-                </div>
-                <div className={styles.grid} style={rowSize > 5 ? { gridTemplateColumns: `repeat(${rowSize}, minmax(0, 1fr))` } : undefined}>
-                  {s.items.map((p, i) => (
-                    <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
+          <div ref={topRef} className={styles.listMain}>
+            <div className={styles.listBar}>
+              <button type="button" className={styles.filterBtn} onClick={() => setSheet(true)} aria-haspopup="dialog">
+                <FilterIcon size={18} />
+                <span>{t("filtersTitle")}</span>
+                {narrowed > 0 ? (
+                  <span className={styles.fBadge} dir="ltr">
+                    {narrowed}
+                  </span>
+                ) : null}
+              </button>
+              <ActiveFilters catalog={catalog} filters={filters} view={view} href={href} />
+              <label className={`${styles.selectPill} ${styles.sortPill}`}>
+                <span className={styles.selectLabel}>{t("sortLabel")}</span>
+                <select
+                  className={styles.select}
+                  value={filters.sort}
+                  onChange={(e) => navigate(href({ sort: e.target.value as SortKey }), { replace: true, state: KEEP_SCROLL })}
+                >
+                  {SORT_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {k === "default" && q ? t("sortBest") : t(SORT_LABEL[k])}
+                    </option>
                   ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : null}
+                </select>
+                <ChevronDownIcon />
+              </label>
+            </div>
 
-        {!view.sectioned && shown.length > 0 ? (
-          <div className={styles.grid}>
-            {shown.map((p, i) => (
-              <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
-            ))}
-          </div>
-        ) : null}
+            {quick.length > 1 ? (
+              <div role="group" aria-label={filters.cat === "all" ? t("filterCat") : t("filterSub")} className={`${styles.chipRow} ${styles.phoneOnly}`}>
+                {filters.cat !== "all" ? (
+                  <RouterLink
+                    to={href({ sub: "all" })}
+                    replace
+                    state={KEEP_SCROLL}
+                    aria-current={filters.sub === "all" ? "true" : undefined}
+                    className={`${styles.chip} ${styles.chipSub} ${filters.sub === "all" ? styles.chipSubOn : ""}`}
+                  >
+                    <span>{t("allTypes")}</span>
+                  </RouterLink>
+                ) : null}
+                {quick.map((x) => {
+                  const on = x.cat ? false : filters.sub === x.id;
+                  return (
+                    <RouterLink
+                      key={x.id}
+                      to={x.cat ? href({ cat: x.id, sub: "all" }) : href({ sub: x.id })}
+                      replace
+                      state={KEEP_SCROLL}
+                      aria-current={on ? "true" : undefined}
+                      className={`${styles.chip} ${x.cat ? styles.chipCat : styles.chipSub} ${on ? styles.chipSubOn : ""}`}
+                    >
+                      <span>{labelOf(x.cat ? catalog.catById.get(x.id) : catalog.subById.get(x.id), locale)}</span>
+                      <span className={styles.chipNum} dir="ltr">
+                        {x.n}
+                      </span>
+                    </RouterLink>
+                  );
+                })}
+              </div>
+            ) : null}
 
-        {view.list.length === 0 ? (
-          <div className={styles.empty}>
-            <span className={styles.emptyTitle}>{t("emptyTitle")}</span>
-            <span className={styles.emptyText}>{t("emptyText")}</span>
-            <button type="button" className={styles.darkBtn} onClick={clearAll}>
-              {t("showAll")}
-            </button>
-          </div>
-        ) : null}
+            {view.sectioned && sections.length > 0 ? (
+              <div className={styles.sections}>
+                {sections.map((s) => (
+                  <section key={s.key} className={styles.brandSection}>
+                    <div className={styles.brandHead} {...reveal(0, "side")}>
+                      <h2 className={styles.h2}>
+                        <span>{s.label}</span>
+                        <span className={styles.h2Count}>{t("itemsCount", { count: s.n })}</span>
+                      </h2>
+                      <RouterLink to={href(s.to)} state={KEEP_SCROLL} className={styles.pillBtn} aria-label={t("viewAllOf", { name: s.label })}>
+                        <span>{t("viewAll")}</span>
+                        <ChevronIcon size={18} className={styles.flipLtr} />
+                      </RouterLink>
+                    </div>
+                    <div className={styles.grid} style={rowSize > 5 ? { gridTemplateColumns: `repeat(${rowSize}, minmax(0, 1fr))` } : undefined}>
+                      {s.items.map((p, i) => (
+                        <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : null}
 
-        {view.pages > 1 ? (
-          <nav className={styles.pager} aria-label={t("pagesNav")} {...reveal(0, "pop")}>
-            <RouterLink
-              to={href({ page: Math.max(1, view.page - 1) })}
-              aria-label={t("prevPage")}
-              aria-disabled={view.page <= 1}
-              tabIndex={view.page <= 1 ? -1 : undefined}
-              className={`${styles.pagerArrow} ${view.page <= 1 ? styles.pagerArrowOff : ""}`}
-            >
-              <ChevronIcon className={styles.flipRtl} />
-            </RouterLink>
-            {pageWindow(view.page, view.pages).map((n, i) =>
-              n === 0 ? (
-                <span key={`gap-${i}`} className={styles.pagerGap} aria-hidden="true">
-                  …
-                </span>
-              ) : (
+            {!view.sectioned && shown.length > 0 ? (
+              <div className={styles.grid}>
+                {shown.map((p, i) => (
+                  <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
+                ))}
+              </div>
+            ) : null}
+
+            {view.list.length === 0 ? (
+              <div className={styles.empty}>
+                <span className={styles.emptyTitle}>{q ? t("searchNone", { q }) : t("emptyTitle")}</span>
+                {withoutFilters > 0 ? (
+                  <>
+                    <span className={styles.emptyText}>{t("emptyFiltered", { count: withoutFilters, q })}</span>
+                    <RouterLink to={`${base}${filtersQuery({ q })}`} replace state={KEEP_SCROLL} className={styles.darkBtn}>
+                      {t("emptyKeepSearch")}
+                    </RouterLink>
+                  </>
+                ) : (
+                  <>
+                    <span className={styles.emptyText}>{q ? t("emptyTips") : t("emptyText")}</span>
+                    {q ? (
+                      <div className={styles.emptyChips}>
+                        {catalog.cats.map((c) => (
+                          <RouterLink key={c.id} to={`${base}${filtersQuery({ cat: c.id })}`} className={`${styles.chip} ${styles.chipCat}`} onClick={clearSearch}>
+                            {labelOf(c, locale)}
+                          </RouterLink>
+                        ))}
+                      </div>
+                    ) : null}
+                    <button type="button" className={styles.darkBtn} onClick={clearAll}>
+                      {t("showAll")}
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : null}
+
+            {view.pages > 1 ? (
+              <nav className={styles.pager} aria-label={t("pagesNav")} {...reveal(0, "pop")}>
                 <RouterLink
-                  key={n}
-                  to={href({ page: n })}
-                  aria-label={t("pageN", { n })}
-                  aria-current={n === view.page ? "page" : undefined}
-                  className={`${styles.pagerNum} ${n === view.page ? styles.pagerNumOn : ""}`}
+                  to={href({ page: Math.max(1, view.page - 1) })}
+                  aria-label={t("prevPage")}
+                  aria-disabled={view.page <= 1}
+                  tabIndex={view.page <= 1 ? -1 : undefined}
+                  className={`${styles.pagerArrow} ${view.page <= 1 ? styles.pagerArrowOff : ""}`}
                 >
-                  <span dir="ltr">{n}</span>
+                  <ChevronIcon className={styles.flipRtl} />
                 </RouterLink>
-              ),
-            )}
-            <RouterLink
-              to={href({ page: Math.min(view.pages, view.page + 1) })}
-              aria-label={t("nextPage")}
-              aria-disabled={view.page >= view.pages}
-              tabIndex={view.page >= view.pages ? -1 : undefined}
-              className={`${styles.pagerArrow} ${view.page >= view.pages ? styles.pagerArrowOff : ""}`}
-            >
-              <ChevronIcon className={styles.flipLtr} />
-            </RouterLink>
-          </nav>
-        ) : null}
+                {pageWindow(view.page, view.pages).map((n, i) =>
+                  n === 0 ? (
+                    <span key={`gap-${i}`} className={styles.pagerGap} aria-hidden="true">
+                      …
+                    </span>
+                  ) : (
+                    <RouterLink
+                      key={n}
+                      to={href({ page: n })}
+                      aria-label={t("pageN", { n })}
+                      aria-current={n === view.page ? "page" : undefined}
+                      className={`${styles.pagerNum} ${n === view.page ? styles.pagerNumOn : ""}`}
+                    >
+                      <span dir="ltr">{n}</span>
+                    </RouterLink>
+                  ),
+                )}
+                <RouterLink
+                  to={href({ page: Math.min(view.pages, view.page + 1) })}
+                  aria-label={t("nextPage")}
+                  aria-disabled={view.page >= view.pages}
+                  tabIndex={view.page >= view.pages ? -1 : undefined}
+                  className={`${styles.pagerArrow} ${view.page >= view.pages ? styles.pagerArrowOff : ""}`}
+                >
+                  <ChevronIcon className={styles.flipLtr} />
+                </RouterLink>
+              </nav>
+            ) : null}
+          </div>
+        </div>
       </div>
+
+      {sheet ? (
+        <div className={styles.sheetLayer}>
+          <button type="button" className={styles.cartScrim} aria-label={t("filtersClose")} tabIndex={-1} onClick={closeSheet} />
+          <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={t("filtersTitle")}>
+            <div className={styles.cartHead}>
+              <h2 className={styles.cartTitle}>{t("filtersTitle")}</h2>
+              <button ref={sheetRef} type="button" className={styles.iconBtn} aria-label={t("filtersClose")} onClick={closeSheet}>
+                <CloseIcon />
+              </button>
+            </div>
+            <div className={styles.sheetBody}>{panel}</div>
+            <div className={styles.sheetFoot}>
+              {narrowed > 0 ? (
+                <RouterLink to={href(NO_FILTERS)} replace state={KEEP_SCROLL} className={styles.pillBtn}>
+                  {t("clearFilters")}
+                </RouterLink>
+              ) : null}
+              <button type="button" className={`${styles.darkBtn} ${styles.sheetShow}`} onClick={closeSheet}>
+                {t("filtersShow", { count: view.list.length })}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
 
-/** How many cards a grouped row holds: five up to a 1500 px screen, then one more per 280 px (up to SECTION_SIZE). */
+/**
+ * How many cards a grouped row holds: five up to a 1500 px results column, then
+ * one more per 280 px (up to SECTION_SIZE). From 1000 px the filters take about
+ * 300 px beside the results.
+ */
 function rowSizeFor(width: number): number {
-  return width < 1500 ? 5 : Math.min(SECTION_SIZE, 6 + Math.floor((width - 1500) / 280));
+  const column = width >= 1000 ? width - 300 : width;
+  return column < 1500 ? 5 : Math.min(SECTION_SIZE, 6 + Math.floor((column - 1500) / 280));
 }
 
 function useRowSize(): number {

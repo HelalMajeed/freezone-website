@@ -7,10 +7,11 @@ import {
   labelOf,
   plainText,
   productImage,
-  productKind,
+  productName,
   searchCatalog,
   useCatalog,
 } from "./catalog";
+import { markParts, warmSearch } from "./search";
 import { CloseIcon, SearchIcon } from "./icons";
 import { useOverlay } from "./overlay";
 import { useSitePrefs } from "./prefs";
@@ -65,6 +66,10 @@ export function SearchPanel() {
     return () => document.removeEventListener("keydown", onKey);
   }, [setOpen]);
 
+  /* The index is built while the panel opens, so the first letter answers at once. */
+  useEffect(() => {
+    if (open && catalog) warmSearch(catalog);
+  }, [open, catalog]);
   const hits = useMemo(() => (catalog && q.trim() ? searchCatalog(catalog, q, 6) : null), [catalog, q]);
 
   if (!open) return null;
@@ -186,6 +191,22 @@ export function SearchPanel() {
             </div>
           ) : (
             <>
+              {hits.readAs && (hits.mode === "fixed" || hits.mode === "layout") ? (
+                <div className={styles.searchFix}>
+                  <span>{hits.mode === "layout" ? t("noticeLayout", { q: hits.readAs }) : t("noticeFixed", { q: hits.readAs })}</span>
+                  <button
+                    type="button"
+                    className={styles.noticeBtn}
+                    onClick={() => {
+                      setQ(hits.readAs ?? "");
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {t("noticeUse", { q: hits.readAs })}
+                  </button>
+                </div>
+              ) : null}
+              {hits.mode === "partial" ? <span className={styles.searchLabel}>{t("noticePartial")}</span> : null}
               {hits.cats.length + hits.subs.length + hits.brands.length > 0 ? (
                 <div className={styles.searchChips}>
                   {hits.brands.map((b) => (
@@ -234,9 +255,13 @@ export function SearchPanel() {
                           <img src={productImage(p.id, "small")} alt="" width={320} height={320} loading="lazy" decoding="async" />
                         </span>
                         <span className={styles.hitText}>
-                          <span className={styles.hitName}>{plainText(productKind(p, locale))}</span>
-                          <span className={styles.hitMeta} dir="ltr">
-                            {[p.brand, p.model].filter(Boolean).join(" · ")}
+                          <span className={styles.hitName} dir="auto">
+                            {markParts(plainText(productName(p, locale)), hits.marks).map((part, k) =>
+                              part.hit ? <mark key={k} className={styles.hitMark}>{part.text}</mark> : <span key={k}>{part.text}</span>,
+                            )}
+                          </span>
+                          <span className={styles.hitMeta}>
+                            {[labelOf(catalog?.subById.get(p.sub), locale), p.brand].filter(Boolean).join(" · ")}
                           </span>
                         </span>
                         <span className={styles.hitPrice}>

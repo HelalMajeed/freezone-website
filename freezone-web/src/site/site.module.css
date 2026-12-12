@@ -3027,9 +3027,9 @@ a.contactCard:hover {
 }
 
 .hitName {
-  font-size: 15px;
-  line-height: 1.4;
-  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -3403,5 +3403,548 @@ a.contactCard:hover {
 @media (prefers-reduced-motion: reduce) {
   .menuList > * {
     animation: none;
+  }
+}
+
+/* ── Search and filters on the product list ──────────────── */
+
+.site .listSearch {
+  flex: 1 1 340px;
+  max-width: 600px;
+  height: 52px;
+}
+
+/* "Did you mean…", wrong keyboard layout, partial results. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  background: #fef2f2;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.site .noticeBtn {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c90000;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.searchFix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: #44403c;
+}
+
+.hitMark {
+  background: transparent;
+  color: #c90000;
+  font-weight: 800;
+}
+
+/* Filters beside the results from 1000 px; a sheet from the bottom below that. */
+.listLayout {
+  display: grid;
+  gap: 16px;
+}
+
+.filterSide {
+  display: none;
+}
+
+.listMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-margin-top: 88px;
+}
+
+/* Phones: filters button and sort on one line, the chips in use below. From 1000 px: chips, then sort. */
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 8px;
+}
+
+.listBar .activeRow {
+  order: 3;
+  flex: 1 1 100%;
+}
+
+.site .sortPill {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+@container (max-width: 640px) {
+  .sortPill .selectLabel {
+    display: none;
+  }
+}
+
+@container (min-width: 1000px) {
+  .listBar {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    min-height: 44px;
+  }
+
+  .listBar .activeRow {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 4px;
+  }
+}
+
+.filterBtn {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 14px 16px;
+  border: 1px solid #0a0a0a;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@container (min-width: 1000px) {
+  .listLayout {
+    grid-template-columns: 272px minmax(0, 1fr);
+    gap: clamp(24px, 2.4cqw, 44px);
+    align-items: start;
+  }
+
+  .filterSide {
+    position: sticky;
+    top: 88px;
+    max-height: calc(100dvh - 104px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #d6d3d1 transparent;
+    display: flex;
+    flex-direction: column;
+    padding-inline-end: 6px;
+  }
+
+  .filterBtn,
+  .phoneOnly {
+    display: none;
+  }
+}
+
+.filterSideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #0a0a0a;
+}
+
+.filterSideTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+  font-weight: 800;
+}
+
+.fPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.fGroup {
+  border-bottom: 1px solid #e7e5e4;
+}
+
+.fHead {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0a0a0a;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: start;
+  cursor: pointer;
+}
+
+.fHead > span:first-child {
+  flex: 1;
+}
+
+.fBadge {
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 6px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #c90000;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.fChevron {
+  color: #78716c;
+  transition: rotate 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fChevronOpen {
+  rotate: 180deg;
+}
+
+.fBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.fBody[hidden] {
+  display: none;
+}
+
+.fList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fScroll {
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.fOpt {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #292524;
+  transition: background 0.15s ease;
+}
+
+@media (hover: hover) {
+  .fOpt:hover {
+    background: #f5f5f4;
+  }
+}
+
+.site a.fOptOn {
+  color: #0a0a0a;
+  font-weight: 700;
+}
+
+.fOptOff {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.fLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fNum {
+  flex: none;
+  font-size: 12px;
+  color: #78716c;
+  font-variant-numeric: tabular-nums;
+}
+
+.fBox,
+.fRadio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #a8a29e;
+  background: #ffffff;
+  color: #ffffff;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    border-width 0.15s ease;
+}
+
+.fBox {
+  border-radius: 5px;
+}
+
+.fRadio {
+  border-radius: 999px;
+}
+
+.fOptOn .fBox {
+  border-color: #c90000;
+  background: #c90000;
+}
+
+.fOptOn .fRadio {
+  border: 5.5px solid #c90000;
+}
+
+.fMore {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #c90000;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fMore:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fFind {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #78716c;
+}
+
+.fFind:focus-within {
+  border-color: #0a0a0a;
+}
+
+.fFind input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0a0a0a;
+  font-size: 14px;
+}
+
+.fFind input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.fNone,
+.fHint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #78716c;
+}
+
+.fPrice {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.fPriceBox {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #57534e;
+}
+
+.fPriceBox input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  box-sizing: border-box;
+  padding-inline: 10px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fPriceBox input:focus {
+  border-color: #0a0a0a;
+  outline: 0;
+}
+
+.fPriceOn .fPriceBox input {
+  border-color: #c90000;
+}
+
+.fGo {
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The filters in effect, each removable. */
+.activeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.site .activeChip {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.site .activeChip:hover {
+  background: #c90000;
+}
+
+.activeChip:active {
+  transform: scale(0.94);
+}
+
+.site .activeClear {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 6px;
+  color: #c90000;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.site .activeClear:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.emptyChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 760px;
+}
+
+/* Phones: the filters in a sheet from the bottom, with the result count on its button. */
+.sheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet {
+  position: relative;
+  height: min(92dvh, 900px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  background: #ffffff;
+  color: #0a0a0a;
+  box-shadow: 0 -12px 40px rgba(10, 10, 10, 0.25);
+  animation: fzSheetUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fzSheetUp {
+  from {
+    translate: 0 40%;
+    opacity: 0;
+  }
+}
+
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 12px;
+}
+
+.sheetFoot {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e7e5e4;
+  background: #ffffff;
+}
+
+.sheetShow {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .fChevron {
+    animation: none;
+    transition: none;
   }
 }

@@ -20,7 +20,10 @@ import {
   searchKey,
   type SiteCatalog,
 } from "./catalog";
-import { pageWindow } from "./ProductsListPage";
+import { readPriceInput } from "./FilterPanel";
+import { dropWord, pageWindow } from "./ProductsListPage";
+import { editDistance, fold, normText, runSearch, swapLayout } from "./search";
+import { productSpecs, SPEC_DEFS } from "./specs";
 
 const catalog: SiteCatalog = prepareCatalog(raw as unknown as Parameters<typeof prepareCatalog>[0]);
 
@@ -167,7 +170,18 @@ describe("product list filters", () => {
 
 describe("instant search", () => {
   it("returns nothing for an empty search", () => {
-    expect(searchCatalog(catalog, "  ")).toEqual({ products: [], total: 0, cats: [], subs: [], brands: [] });
+    const empty = searchCatalog(catalog, "  ");
+    expect(empty.products).toEqual([]);
+    expect(empty.total).toBe(0);
+    expect(empty.cats.length + empty.subs.length + empty.brands.length).toBe(0);
+  });
+
+  it("shows how a misspelt or wrong-layout search was read", () => {
+    expect(searchCatalog(catalog, "hikvisoin").readAs).toBe("hikvision");
+    const layout = searchCatalog(catalog, "سشةسعىل");
+    expect(layout.mode).toBe("layout");
+    expect(layout.readAs).toBe("samsung");
+    expect(layout.total).toBeGreaterThan(0);
   });
 
   it("puts an exact model first and reports the full count", () => {
@@ -182,6 +196,123 @@ describe("instant search", () => {
     expect(searchCatalog(catalog, "hik").brands).toContain("Hikvision");
     expect(searchCatalog(catalog, "network").cats.map((c) => c.id)).toContain("net");
     expect(searchCatalog(catalog, "راوتر").subs.map((x) => x.id)).toContain("router");
+  });
+});
+
+describe("forgiving search", () => {
+  const ids = (q: string) => runSearch(catalog, q).products;
+  const brandOf = (q: string) => new Set(ids(q).map((p) => p.brand));
+
+  it("reads Arabic letter variants, Persian letters and Eastern digits as one", () => {
+    expect(fold("كاميرة إنذار ٤")).toBe(fold("كاميره انذار 4"));
+    expect(fold("گیمنگ")).toBe(fold("كيمنك"));
+    expect(normText("1 تيرا")).toBe(normText("1TB"));
+    expect(normText('27 انج')).toBe(normText('27"'));
+    expect(normText("4 ميكا")).toBe("4mp");
+  });
+
+  it("finds a brand however it is misspelt or written in Arabic", () => {
+    const hik = ids("hikvision").length;
+    expect(hik).toBeGreaterThan(50);
+    for (const q of ["hikvison", "hikvisoin", "هيكفيجن", "هيك فيجن", "HIKVISION"]) {
+      expect(brandOf(q).has("Hikvision"), q).toBe(true);
+    }
+    for (const q of ["samsong", "سامسونج"]) expect(brandOf(q).has("Samsung"), q).toBe(true);
+    for (const q of ["lenevo", "لينوفو"]) expect(brandOf(q).has("Lenovo"), q).toBe(true);
+    for (const q of ["logitek", "لوجيتك"]) expect(brandOf(q).has("Logitech"), q).toBe(true);
+  });
+
+  it("finds the same products for a word in either language", () => {
+    const laptops = (q: string) => ids(q).filter((p) => p.sub.startsWith("lap-")).length;
+    expect(laptops("لابتوب")).toBeGreaterThan(100);
+    expect(laptops("laptop")).toBeGreaterThan(100);
+    expect(ids("ماوس").filter((p) => p.sub === "mouse").length).toBeGreaterThan(100);
+    expect(ids("راوتر").filter((p) => p.sub === "router").length).toBeGreaterThan(20);
+  });
+
+  it("matches model codes with or without spaces and dashes, and joined units", () => {
+    const p = catalog.products.find((x) => x.model === "DS-2CD1043G2-LIU")!;
+    expect(p).toBeTruthy();
+    for (const q of ["DS-2CD1043G2-LIU", "ds2cd1043g2", "ds 2cd1043", "2CD1043"]) expect(ids(q)[0], q).toBe(p);
+    expect(ids("rtx4060").length).toBe(ids("rtx 4060").length);
+    expect(ids("samsung ssd 1 تيرا").every((x) => x.brand === "Samsung")).toBe(true);
+  });
+
+  it("does not correct numbers, and keeps every word required", () => {
+    const r4060 = ids("rtx 4060");
+    expect(r4060.length).toBeGreaterThan(0);
+    expect(ids("rtx 4070").some((x) => r4060.includes(x))).toBe(false);
+    expect(ids("hikvision 4mp").every((x) => x.brand === "Hikvision")).toBe(true);
+    expect(ids("zzzzqqq")).toEqual([]);
+    expect(ids("fz-4597")[0]?.id).toBe("FZ-4597");
+    expect(ids("FZ 4597")[0]?.id).toBe("FZ-4597");
+  });
+
+  it("offers the closest products when no product has every word, and says which word to drop", () => {
+    const res = runSearch(catalog, "hikvision playstation");
+    expect(res.mode).toBe("partial");
+    expect(res.products.length).toBeGreaterThan(0);
+    expect(res.missing.length).toBeGreaterThan(0);
+    expect(dropWord("Hikvision PlayStation", "playstation")).toBe("Hikvision");
+  });
+
+  it("reads the other keyboard layout both ways", () => {
+    expect(swapLayout("سشةسعىل")).toBe("samsung");
+    expect(swapLayout("ؤشةثقش")).toBe("camera");
+    expect(swapLayout("ghfj,f")).toBe("لابتوب");
+  });
+
+  it("counts a swapped pair of letters as one mistake", () => {
+    expect(editDistance("cabel", "cable", 2)).toBe(1);
+    expect(editDistance("4060", "4070", 2)).toBe(1);
+  });
+});
+
+describe("spec filters and facet counts", () => {
+  it("reads specs only where the name says them", () => {
+    const cam = catalog.products.find((p) => p.model === "DS-2CD1043G2-LIU")!;
+    expect(productSpecs(cam).res).toEqual(["4mp"]);
+    for (const p of catalog.products) {
+      for (const k of Object.keys(productSpecs(p))) {
+        expect(SPEC_DEFS.find((d) => d.key === k)?.subs.includes(p.sub), `${p.id} ${k}`).toBe(true);
+      }
+    }
+  });
+
+  it("narrows by several brands, a price span and spec values, and round-trips them", () => {
+    const f = filters("brand=Hikvision,Dahua&cat=cctv&min=50000&max=200000&res=4mp,8mp&stock=1");
+    expect(f.brands).toEqual(["Hikvision", "Dahua"]);
+    expect(f.specs.res).toEqual(["4mp", "8mp"]);
+    expect(filters(filtersQuery(f).slice(1))).toEqual(f);
+    const view = buildListView(catalog, f);
+    expect(view.list.length).toBeGreaterThan(0);
+    for (const p of view.list) {
+      expect(["Hikvision", "Dahua"]).toContain(p.brand);
+      expect(p.price >= 50000 && p.price <= 200000).toBe(true);
+      expect(productSpecs(p).res?.some((v) => ["4mp", "8mp"].includes(v))).toBe(true);
+    }
+    expect(filters("res=99mp&nope=1").specs).toEqual({});
+  });
+
+  it("counts each option as if it were chosen with the other filters", () => {
+    const f = filters("cat=cctv&brand=Hikvision");
+    const view = buildListView(catalog, f);
+    const dahua = view.brands.find((b) => b.id === "Dahua")!;
+    expect(dahua.n).toBe(buildListView(catalog, filters("cat=cctv&brand=Dahua")).list.length);
+    const hik = view.brands.find((b) => b.id === "Hikvision")!;
+    expect(hik.n).toBe(view.list.length);
+    const cams = buildListView(catalog, filters("cat=cctv&sub=cam-ip"));
+    expect(cams.specs.map((s) => s.key)).toContain("res");
+    expect(buildListView(catalog, DEFAULT_FILTERS).specs).toEqual([]);
+  });
+
+  it("reads prices as people type them", () => {
+    expect(readPriceInput("250")).toBe(250000);
+    expect(readPriceInput("250k")).toBe(250000);
+    expect(readPriceInput("250 الف")).toBe(250000);
+    expect(readPriceInput("1.5m")).toBe(1500000);
+    expect(readPriceInput("١٬٥٠٠٬٠٠٠")).toBe(1500000);
+    expect(readPriceInput("abc")).toBeNull();
   });
 });
 

@@ -605,3 +605,32 @@ repeated items, add 20 % on the prices, ignore discounts."
   English lines from its brand, model and the table's English values. Ardunic's names are
   Arabic: the English name comes from the product's address; Arabic spec lines from its
   description. Lines about the other store's warranty, address or contacts are left out.
+
+## A-35 · Storefront search and filters (2026-12-12)
+
+- **Owner:** "make perfect and user friendly searching and filtering system … that helps
+  if users make mistakes by spelling or wrong names wrong details etc and accurate at the
+  same time … make simple filtering system make it helpful and include all filtering
+  systems".
+- **Search** (`src/site/search.ts`): every word must match; misspellings, Arabic/English
+  and Iraqi spellings, units written any way, model codes without dashes, the wrong
+  keyboard layout and partial matches are handled as described in `src/site/README.md`
+  › Search. Numbers are never corrected. The page says when the search was read
+  differently from how it was typed.
+- **Filters:** section, type, several brands at once, price (quick ranges or from–to,
+  "250" and "250k" both read as 250,000 IQD), available only, and spec filters read
+  from product names (`src/site/specs.ts`), shown only where at least a quarter of the
+  products on screen carry a value. Counts are faceted (each option counts as if it
+  were chosen with the other filters). Address-bar parameters: `brand=A,B`, `min`,
+  `max`, and one per spec filter (`res=4mp,8mp`); the old `price=` ranges still work.
+  Desktop: filters beside the results from 1000 px; phones: a sheet.
+- **Catalogue tidy-up the filters needed:** brand spellings merged — LENYES → Lenyes,
+  MIKUSO → Mikuso, PORODO → Porodo, WD Blue / WD Purple → WD, Sony Playstation →
+  PlayStation (its logo on the home page now opens its products), xbox → Xbox,
+  TP-Link Tapo → TP-Link, FARBER / Farber Power → Farber, google / Google Fitbit →
+  Google, Steam → Valve, Falcon / POWER FALCON → Power Falcon (350 brands, was 361).
+  The two "WD Purple (تقليد)" drives are imitations, so they are listed under other
+  brands (their names still say so). Eight imported products were filed under the
+  wrong type and are moved: three UGREEN chargers (were microphones) and a UGREEN GaN
+  charger (was power banks) → chargers; two LENYES lavalier microphones → microphones;
+  a WiWU mouse → mice; a Logitech MK220 set → keyboard and mouse sets.
