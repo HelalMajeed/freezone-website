@@ -659,3 +659,25 @@ repeated items, add 20 % on the prices, ignore discounts."
   for freezone-iq.com once ends it.
 - **Address:** the store address is "Tikrit" / "تكريت" only (`Site.address` — footer,
   contact page and the pickup note on the order page — and the old `Footer.address`).
+
+## A-37 · Home page no longer closes Safari on iPhone (2026-12-12)
+
+- **Owner:** reloading the site, or tapping the logo, "crashes", mostly on the home page;
+  screenshot: Safari's "A problem repeatedly occurred on https://freezone-iq.com/ar/".
+  That message means the page itself was shut down for using too much memory (it was
+  reloaded once and failed again), not a redirect.
+- **Cause:** on an upright phone the home page's moving parts were drawn in ways Safari
+  cannot draw only where they are on screen (3D, filters, masks), so it held them whole
+  at three times the screen's resolution. Measured on a 390 × 844 @3× screen, about
+  1.5 GB of drawing surfaces on the first screen alone: rays 3,000 px square with a mask,
+  light streaks 6,600 px wide with a mask and a filter, each film's products on 4–6
+  full-width depth planes inside a 3D camera, hidden films kept; further down the Aswar
+  set (4,000 px) with a blur animated every frame, and the wall's 3,000–4,800 px rows on
+  a plane tilted in depth.
+- **Fix (upright phones only; desktop and sideways phones unchanged):** films served flat
+  (`FILM_HTML_PHONE`: depth planes keep their scale, no `translateZ` / `preserve-3d`; the
+  slow drift zooms without turning), only the playing film drawn, light streaks and edge
+  masks off, flat hand-held drift, screen-sized rays, wall turns without tilting back,
+  Aswar zooms without blur. Same estimate afterwards: about 490 MB on the first screen
+  (an overcount), 40–170 MB further down. Side-by-side phone screenshots of the live and
+  fixed page look the same. Not testable on a real iPhone from here.

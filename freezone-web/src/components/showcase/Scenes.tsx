@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "@/i18n/hooks";
 import { filtersQuery, formatMoney, productImage, productName, type SiteCatalog, type SiteProduct } from "@/site/catalog";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/site/contact";
 import { WhatsAppIcon } from "@/site/icons";
-import { Arrow, Backdrop, Magnetic, Marquee, SplitText, ZMark } from "./parts";
+import { Arrow, Backdrop, Magnetic, Marquee, SplitText, usePhone, ZMark } from "./parts";
 import { Smoke } from "./Smoke";
 import styles from "./Showcase.module.css";
 
@@ -141,10 +141,17 @@ export function Wall({ catalog }: { catalog: SiteCatalog }) {
   const tilt = useTransform(scrollYProgress, [0, 0.5, 1], [34, 16, 4]);
   const turn = useTransform(scrollYProgress, [0, 1], [-9, -3]);
   const zoom = useTransform(scrollYProgress, [0, 0.5, 1], [1.22, 1.08, 1]);
+  /* On a phone the wall turns but does not tilt back: a plane tilted in depth
+     made Safari keep each moving band whole at full resolution (ASSUMPTIONS A-37). */
+  const phone = usePhone();
 
   return (
     <section ref={ref} id="offers" className={styles.wall} aria-label={t("wallLabel")}>
-      <m.div className={styles.wallPlane} aria-hidden="true" style={calm ? undefined : { rotateX: tilt, rotateZ: turn, scale: zoom }}>
+      <m.div
+        className={styles.wallPlane}
+        aria-hidden="true"
+        style={calm ? undefined : phone ? { rotateZ: turn, scale: zoom } : { rotateX: tilt, rotateZ: turn, scale: zoom }}
+      >
         {rows.map((row, r) => (
           <Marquee key={r} speed={(r % 2 ? -1 : 1) * (46 + r * 12)} className={styles.wallBand} rowClassName={styles.wallRow}>
             {row.map((p) => (

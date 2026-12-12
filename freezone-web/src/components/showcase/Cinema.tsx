@@ -5,7 +5,7 @@ import { useTranslations } from "@/i18n/hooks";
 import { HERO_NAMES, HERO_SCENES } from "@/components/home-v2/generated/heroScenes";
 import "@/components/home-v2/generated/homeMotion.css";
 import "./motionFast.css";
-import { isRtl } from "./parts";
+import { isRtl, usePhone } from "./parts";
 import styles from "./Showcase.module.css";
 
 /**
@@ -54,6 +54,22 @@ const FILM_PAN: readonly (readonly [number, number])[] = [
  * entering the chapter bar). The same object every time leaves the film alone.
  */
 const FILM_HTML: readonly { __html: string }[] = HERO_SCENES.map((html) => ({ __html: slideTheLight(html) }));
+
+/**
+ * The same films for an upright phone, flat. Each product of a film sits on a
+ * plane of its own at a depth (translateZ) inside a 3D scene; Safari keeps every
+ * such plane as a full picture as wide as the film — four to six per film, twice
+ * that during a cut — which was more memory than an iPhone gives a page, and it
+ * closed the tab (ASSUMPTIONS A-37). Flat, each plane keeps its scale, so the
+ * products stay where they are, and is drawn with the rest of the film.
+ */
+const FILM_HTML_PHONE: readonly { __html: string }[] = HERO_SCENES.map((html) => ({ __html: flatten(slideTheLight(html)) }));
+
+function flatten(html: string): string {
+  return html
+    .replace(/transform-style: preserve-3d/g, "transform-style: flat")
+    .replace(/transform: translateZ\([^)]*\) scale\(/g, "transform: scale(");
+}
 
 /**
  * The light that runs across a film (fzh-rl1…6) is a bright copy of the film
@@ -111,24 +127,9 @@ const FILM_MS = 3800;
  * across it, so each film plays longer (and the caption under it can be read).
  */
 const FILM_MS_PHONE = 5600;
-/** An upright phone or tablet (the same switch as the stylesheet's "upright video" rules). */
-const PHONE = "(max-width: 880px) and (max-aspect-ratio: 4/5)";
 
 /** What the caption's button says for each film (in the order of HERO_NAMES): its products, or a question. */
 const FILM_ASK: readonly ("heroShop" | "heroQuote" | "heroAsk")[] = ["heroShop", "heroQuote", "heroShop", "heroShop", "heroAsk", "heroShop"];
-
-/** True on an upright phone or tablet. */
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(PHONE);
-    const on = () => setPhone(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return phone;
-}
 
 /**
  * Each film's own colour of light (in the order of HERO_NAMES): the lens flare,
@@ -405,7 +406,7 @@ export function Cinema({
                     className={`${styles.film} fzh-bn ${phase}`}
                     aria-hidden={k !== slide}
                     /* Static, generated markup (home-v2/generated/heroScenes.ts) — never user data. */
-                    dangerouslySetInnerHTML={mounted.has(k) ? FILM_HTML[k] : undefined}
+                    dangerouslySetInnerHTML={mounted.has(k) ? (phone ? FILM_HTML_PHONE : FILM_HTML)[k] : undefined}
                   />
                 </div>
               );

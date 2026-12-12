@@ -1,10 +1,26 @@
-import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { m, useInView, useMotionValue, useSpring } from "framer-motion";
 import styles from "./Showcase.module.css";
 
 import { ZMark } from "./ZMark";
 
 export { ZMark };
+
+/** An upright phone or tablet (the same switch as the stylesheet's "upright video" rules). */
+export const PHONE = "(max-width: 880px) and (max-aspect-ratio: 4/5)";
+
+/** True on an upright phone or tablet. */
+export function usePhone(): boolean {
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE);
+    const on = () => setPhone(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
 
 /** True when the page reads right to left (Arabic). Read at call time, in handlers and effects. */
 export function isRtl(): boolean {
