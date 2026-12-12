@@ -11,8 +11,8 @@
  * The storefront is static (src/site): its catalogue is the JSON in
  * src/site/data, so this script reads that file and makes NO network request.
  * Routes covered, in both languages: the home page, the product list, every
- * product and the contact page. It also writes `dist/sitemap.xml` listing
- * exactly those routes. (The order form and the favourites page are personal,
+ * product, the contact page and the projects page. It also writes
+ * `dist/sitemap.xml` listing exactly those routes. (The order form and the favourites page are personal,
  * noindex pages: no shell, not in the sitemap.)
  *
  * Trailing slash: Netlify pretty-URLs 301 `/en/product/FZ-001` →
@@ -29,7 +29,7 @@
  * - PRERENDER_SKIP=1            — skip entirely (local/dev builds).
  * - VITE_PUBLIC_SITE_URL        — canonical site origin (default freezone-iq.com).
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -122,12 +122,27 @@ export function headBlock({ title, description, path: routePath, ogType = "websi
   return lines.join("\n    ");
 }
 
+/**
+ * Files the page will ask for as soon as its code runs, named in the head so the
+ * browser fetches them at once, side by side with the code: the catalogue (every
+ * storefront page reads it) and, on a product page, its main picture.
+ */
+let earlyFetch = [];
+
+function preloadLines(meta) {
+  const lines = [...earlyFetch];
+  if (meta.ogType === "product" && meta.image) {
+    lines.push(`<link rel="preload" as="image" href="${esc(meta.image)}" fetchpriority="high" />`);
+  }
+  return lines;
+}
+
 function renderRoute(template, locale, meta) {
   let html = template;
   html = html.replace(/<html lang="[^"]*"/, `<html lang="${locale}"${locale === "ar" ? ' dir="rtl"' : ""}`);
   /** Drop the static dev <title> and inject the per-route head block. */
   html = html.replace(/<title>[\s\S]*?<\/title>/, "");
-  html = html.replace("</head>", `  ${headBlock(meta)}\n  </head>`);
+  html = html.replace("</head>", `  ${[...preloadLines(meta), headBlock(meta)].join("\n    ")}\n  </head>`);
   return html;
 }
 
@@ -233,7 +248,7 @@ export async function checkCatalog(catalog) {
 
   const ids = new Set();
   for (const p of products) {
-    if (!/^FZ-\d{3}$/.test(p?.id ?? "")) failures.push(`bad product id "${p?.id}"`);
+    if (!/^FZ-\d{3,4}$/.test(p?.id ?? "")) failures.push(`bad product id "${p?.id}"`);
     if (ids.has(p.id)) failures.push(`duplicate product id "${p.id}"`);
     ids.add(p.id);
     if (!Number.isInteger(p.price) || p.price <= 0) failures.push(`${p.id}: price must be whole dinars above 0`);
@@ -268,6 +283,10 @@ async function main() {
     throw new Error("dist/index.html not found — run vite build first.");
   }
   const template = await readFile(indexPath, "utf8");
+  /** The catalogue's code file (src/site/data/catalog.json, built as its own chunk). */
+  const catalogChunk = (await readdir(path.join(DIST, "assets"))).find((f) => /^catalog-[\w-]+\.js$/.test(f));
+  if (!catalogChunk) throw new Error("dist/assets has no catalog-*.js chunk — the catalogue would not be fetched early.");
+  earlyFetch = [`<link rel="modulepreload" crossorigin href="/assets/${catalogChunk}" />`];
 
   const catalog = await loadCatalog();
   const failures = await checkCatalog(catalog);
@@ -289,6 +308,9 @@ async function main() {
       "seoContactTitle",
       "seoContactDesc",
       "navContact",
+      "seoProjectsTitle",
+      "seoProjectsDesc",
+      "navProjects",
       "home",
       "products",
     ]) {
@@ -318,6 +340,15 @@ async function main() {
       ]),
     });
 
+    await writeRoute(template, locale, `/${locale}/projects`, {
+      title: msg.seoProjectsTitle,
+      description: msg.seoProjectsDesc,
+      jsonLd: breadcrumbJsonLd([
+        { name: msg.home, path: `/${locale}` },
+        { name: msg.navProjects, path: `/${locale}/projects` },
+      ]),
+    });
+
     for (const p of catalog.products) {
       const name = plainText(locale === "ar" ? p.nameAr : p.nameEn);
       const routePath = `/${locale}/product/${p.id}`;
@@ -336,10 +367,10 @@ async function main() {
         ],
       });
     }
-    console.log(`[prerender] wrote home, product list, contact and ${catalog.products.length} product pages for "${locale}".`);
+    console.log(`[prerender] wrote home, product list, contact, projects and ${catalog.products.length} product pages for "${locale}".`);
   }
 
-  const routes = ["", "/products", "/contact", ...catalog.products.map((p) => `/product/${p.id}`)];
+  const routes = ["", "/products", "/contact", "/projects", ...catalog.products.map((p) => `/product/${p.id}`)];
   await writeFile(path.join(DIST, "sitemap.xml"), sitemapXml(routes), "utf8");
   console.log(`[prerender] wrote sitemap.xml with ${routes.length * LOCALES.length} URLs.`);
 }

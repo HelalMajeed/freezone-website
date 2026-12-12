@@ -13,6 +13,7 @@ import SiteNotFound from "@/site/SiteNotFound";
 const CheckoutPage = lazy(() => import("@/site/CheckoutPage"));
 const FavoritesPage = lazy(() => import("@/site/FavoritesPage"));
 const ContactPage = lazy(() => import("@/site/ContactPage"));
+const ProjectsPage = lazy(() => import("@/site/ProjectsPage"));
 
 /**
  * The entire admin panel (guard, layout, ui kit, auth store, dashboard i18n)
@@ -92,6 +93,7 @@ export default function App() {
         <Route path="checkout" element={<CheckoutPage />} />
         <Route path="wishlist" element={<FavoritesPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
         {/* Locale-scoped 404 — keeps the storefront chrome + language. */}
         <Route path="*" element={<SiteNotFound />} />
       </Route>

@@ -97,3 +97,17 @@ describe("WhatsApp order message", () => {
     expect(text.toLowerCase()).not.toContain("cost");
   });
 });
+
+describe("cart lines and the order page helpers", () => {
+  it("keeps only products the catalogue still has, with their quantities", async () => {
+    const { cartRows } = await import("./CartLines");
+    const rows = cartRows(catalog, { "FZ-001": 2, "FZ-999999": 1 });
+    expect(rows.map((r) => [r.p.id, r.qty])).toEqual([["FZ-001", 2]]);
+    expect(cartRows(undefined, { "FZ-001": 1 })).toEqual([]);
+  });
+
+  it("reads a phone number back in groups", async () => {
+    const { spacedPhone } = await import("./CheckoutPage");
+    expect(spacedPhone(normalizeIraqPhone("+964 770 123 4567") ?? "")).toBe("0770 123 4567");
+  });
+});

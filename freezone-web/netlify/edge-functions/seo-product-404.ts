@@ -2,7 +2,8 @@
 // not answer 200 with the SPA shell (a crawlable empty page).
 //
 // The storefront catalogue is static (src/site/data), so this function needs no
-// API call: catalogue ids are FZ-001 … FZ-<LAST_PRODUCT>, each with its own
+// API call: catalogue ids are FZ-001 … FZ-<LAST_PRODUCT> (three digits, four from
+// FZ-1000 on), each with its own
 // prerendered shell.
 //   - a catalogue id            → served normally (lower-case ids → 301 to the canonical form)
 //   - a numeric id              → the previous catalogue's product; 301 to the product list
@@ -14,7 +15,7 @@ import type { Context } from "@netlify/edge-functions";
  * the build when this drifts from the catalogue, so a product added there can
  * never be 404'd here.
  */
-const LAST_PRODUCT = 586;
+const LAST_PRODUCT = 7016;
 
 export default async function handler(req: Request, context: Context): Promise<Response | void> {
   const url = new URL(req.url);
@@ -29,11 +30,11 @@ export default async function handler(req: Request, context: Context): Promise<R
     /* malformed escape → treated as unknown below */
   }
 
-  const fz = /^fz-(\d{3})$/i.exec(id);
+  const fz = /^fz-(\d{3,4})$/i.exec(id);
   if (fz) {
     const n = Number(fz[1]);
     if (n >= 1 && n <= LAST_PRODUCT) {
-      const canonical = `FZ-${fz[1]}`;
+      const canonical = `FZ-${String(n).padStart(3, "0")}`;
       if (id === canonical) return; // real product → serve its prerendered page
       return Response.redirect(new URL(`/${locale}/product/${canonical}/`, url), 301);
     }

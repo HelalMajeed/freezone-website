@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { cartCount, useSiteCart } from "./cart";
-import { formatMoney, plainText, productImage, productName, useCatalog } from "./catalog";
-import { CloseIcon, MinusIcon, PlusIcon, TrashIcon } from "./icons";
+import { CartLines, cartRows } from "./CartLines";
+import { filtersQuery, formatMoney, labelOf, useCatalog } from "./catalog";
+import { CartIcon, ChatIcon, ChevronIcon, CloseIcon, StoreIcon, TruckIcon } from "./icons";
 import { useOverlay } from "./overlay";
 import { useSiteUi } from "./ui";
 import styles from "./site.module.css";
+
+/** Sections offered when the cart is empty (the store's main ones). */
+const START_SECTIONS = ["cctv", "pc", "parts", "net", "peri", "games"] as const;
+
+/** How long "empty the cart" waits for the second tap that confirms it. */
+const CLEAR_CONFIRM_MS = 3000;
 
 /**
  * The cart: a list kept in this browser, shown in a panel from the side. Its
@@ -19,11 +26,11 @@ export function CartPanel() {
   const open = useSiteCart((s) => s.open);
   const items = useSiteCart((s) => s.items);
   const setOpen = useSiteCart((s) => s.setOpen);
-  const setQty = useSiteCart((s) => s.setQty);
-  const remove = useSiteCart((s) => s.remove);
   const clear = useSiteCart((s) => s.clear);
   const { data: catalog } = useCatalog();
   const closeRef = useRef<HTMLButtonElement>(null);
+  /** "Empty the cart" asks for a second tap before it empties anything. */
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const close = useCallback(() => setOpen(false), [setOpen]);
   useOverlay(open, close, closeRef);
@@ -31,100 +38,118 @@ export function CartPanel() {
   /** "Added to cart — view cart" has done its job once the cart is open. */
   useEffect(() => {
     if (open) useSiteUi.getState().clearToasts();
+    else setConfirmClear(false);
   }, [open]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const id = window.setTimeout(() => setConfirmClear(false), CLEAR_CONFIRM_MS);
+    return () => window.clearTimeout(id);
+  }, [confirmClear]);
 
   if (!open) return null;
 
-  /** Only products the catalogue still has (a saved cart can outlive a product). */
-  const rows = catalog
-    ? Object.entries(items).flatMap(([id, qty]) => {
-        const p = catalog.byId.get(id);
-        return p ? [{ p, qty }] : [];
-      })
-    : [];
+  const rows = cartRows(catalog, items);
   const total = rows.reduce((sum, r) => sum + r.p.price * r.qty, 0);
+  const count = cartCount(items);
   const currency = t("currency");
+  const list = `/${locale}/products`;
 
   return (
     <div className={styles.cartLayer}>
-      <button type="button" className={styles.cartScrim} aria-label={t("cartClose")} tabIndex={-1} onClick={() => setOpen(false)} />
+      <button type="button" className={styles.cartScrim} aria-label={t("cartClose")} tabIndex={-1} onClick={close} />
       <div className={`${styles.cartPanel} ${styles.fromEnd}`} role="dialog" aria-modal="true" aria-labelledby="site-cart-title">
         <div className={styles.cartHead}>
           <h2 id="site-cart-title" className={styles.cartTitle}>
-            {cartCount(items) > 0 ? t("cartCount", { count: cartCount(items) }) : t("cartTitle")}
+            <span>{t("cartTitle")}</span>
+            {count > 0 ? (
+              <span className={styles.cartHeadCount} dir="ltr">
+                {count}
+              </span>
+            ) : null}
           </h2>
-          <button ref={closeRef} type="button" className={styles.iconBtn} aria-label={t("cartClose")} onClick={() => setOpen(false)}>
+          <button ref={closeRef} type="button" className={styles.iconBtn} aria-label={t("cartClose")} onClick={close}>
             <CloseIcon />
           </button>
         </div>
         {rows.length === 0 ? (
           <div className={styles.cartEmpty}>
+            <span className={styles.cartEmptyMark} aria-hidden="true">
+              <CartIcon size={34} />
+            </span>
             <span className={styles.cartEmptyTitle}>{catalog ? t("cartEmpty") : t("loading")}</span>
             {catalog ? <span className={styles.cartEmptyText}>{t("cartEmptyText")}</span> : null}
-            <RouterLink to={`/${locale}/products`} className={styles.darkBtn} onClick={() => setOpen(false)}>
+            {catalog ? (
+              <div className={styles.cartStart}>
+                {START_SECTIONS.map((id) => {
+                  const c = catalog.catById.get(id);
+                  return c ? (
+                    <RouterLink key={id} to={`${list}${filtersQuery({ cat: id })}`} className={`${styles.chip} ${styles.chipCat}`} onClick={close}>
+                      {labelOf(c, locale)}
+                    </RouterLink>
+                  ) : null;
+                })}
+              </div>
+            ) : null}
+            <RouterLink to={list} className={styles.darkBtn} onClick={close}>
               {t("showAll")}
             </RouterLink>
           </div>
         ) : (
           <>
-            <ul className={styles.cartList}>
-              {rows.map(({ p, qty }) => {
-                const name = plainText(productName(p, locale));
-                return (
-                  <li key={p.id} className={styles.cartItem}>
-                    <RouterLink to={`/${locale}/product/${p.id}`} className={styles.cartThumb} onClick={() => setOpen(false)} tabIndex={-1} aria-hidden="true">
-                      <img src={productImage(p.id, "small")} alt="" width={320} height={320} loading="lazy" decoding="async" />
-                    </RouterLink>
-                    <div className={styles.cartInfo}>
-                      <RouterLink to={`/${locale}/product/${p.id}`} className={styles.cartName} onClick={() => setOpen(false)}>
-                        {productName(p, locale)}
-                      </RouterLink>
-                      {p.model ? (
-                        <span className={styles.cartModel} dir="ltr">
-                          {p.model}
-                        </span>
-                      ) : null}
-                      <div className={styles.cartRow}>
-                        <div className={styles.qty} role="group" aria-label={t("cartQty")}>
-                          <button type="button" className={styles.qtyBtn} aria-label={t("cartLess")} onClick={() => setQty(p.id, qty - 1)}>
-                            <MinusIcon />
-                          </button>
-                          <span className={styles.qtyNum} dir="ltr" aria-live="polite">
-                            {qty}
-                          </span>
-                          <button type="button" className={styles.qtyBtn} aria-label={t("cartMore")} onClick={() => setQty(p.id, qty + 1)}>
-                            <PlusIcon />
-                          </button>
-                        </div>
-                        <span className={styles.cartPrice}>
-                          <span dir="ltr">{formatMoney(p.price * qty)}</span>
-                          <span className={styles.cartCur}>{currency}</span>
-                        </span>
-                      </div>
-                    </div>
-                    <button type="button" className={styles.cartRemove} aria-label={t("cartRemove", { name })} onClick={() => remove(p.id)}>
-                      <TrashIcon />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className={styles.cartScroll}>
+              <CartLines rows={rows} onLeave={close} />
+              <RouterLink to={list} className={styles.cartMoreLink} onClick={close}>
+                <ChevronIcon size={16} className={styles.flipRtl} />
+                <span>{t("doneShop")}</span>
+              </RouterLink>
+              <ul className={styles.trustRow}>
+                <li>
+                  <TruckIcon size={18} />
+                  <span>{t("trustReceive")}</span>
+                </li>
+                <li>
+                  <StoreIcon size={18} />
+                  <span>{t("trustNoPay")}</span>
+                </li>
+                <li>
+                  <ChatIcon size={18} />
+                  <span>{t("trustConfirm")}</span>
+                </li>
+              </ul>
+              <button
+                type="button"
+                className={`${styles.cartClear} ${confirmClear ? styles.cartClearSure : ""}`}
+                onClick={() => {
+                  if (!confirmClear) {
+                    setConfirmClear(true);
+                    return;
+                  }
+                  setConfirmClear(false);
+                  clear();
+                }}
+              >
+                {confirmClear ? t("cartClearSure") : t("cartClear")}
+              </button>
+            </div>
             <div className={styles.cartFoot}>
               <div className={styles.cartTotal}>
-                <span>{t("cartTotal")}</span>
+                <span className={styles.cartTotalLabel}>
+                  <span>{t("cartTotal")}</span>
+                  <span className={styles.cartTotalSub}>
+                    {t("itemsCount", { count })} · {t("deliveryLine")}: {t("deliveryLineNote")}
+                  </span>
+                </span>
                 <span className={styles.cartTotalNum}>
                   <span dir="ltr">{formatMoney(total)}</span>
                   <span className={styles.cartCur}>{currency}</span>
                 </span>
               </div>
               {/* The order form (details, then the WhatsApp message) is its own page. */}
-              <RouterLink to={`/${locale}/checkout`} className={styles.cartOrder} onClick={() => setOpen(false)}>
-                {t("cartCheckout")}
+              <RouterLink to={`/${locale}/checkout`} className={`${styles.cartOrder} ${styles.cartGo}`} onClick={close}>
+                <span>{t("cartCheckout")}</span>
+                <ChevronIcon size={20} className={styles.flipLtr} />
               </RouterLink>
-              <span className={styles.cartNote}>{t("cartNote")}</span>
-              <button type="button" className={styles.cartClear} onClick={clear}>
-                {t("cartClear")}
-              </button>
             </div>
           </>
         )}

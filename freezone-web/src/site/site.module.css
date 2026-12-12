@@ -52,10 +52,10 @@
   background: #ffffff;
 }
 
+/* Pages use the whole width of the screen, with a margin that grows with it. */
 .wrap {
-  max-width: 1360px;
-  margin-inline: auto;
-  padding-inline: clamp(16px, 4cqw, 40px);
+  width: 100%;
+  padding-inline: clamp(16px, 3cqw, 72px);
   box-sizing: border-box;
 }
 
@@ -85,12 +85,51 @@
   background: #ffffff;
   color: #0a0a0a;
   border-bottom: 1px solid #e7e5e4;
-  transition: box-shadow 0.25s ease;
+  transition:
+    box-shadow 0.25s ease,
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    color 0.35s ease;
 }
 
 /* Once the page has moved (or a menu is open) the bar lifts off it. */
 .headerRaised {
   box-shadow: 0 10px 30px -18px rgba(10, 10, 10, 0.35);
+}
+
+/* On the home page the bar lies over the opening scene — clear, with white
+   lettering and the white logo — for as long as the page is at its top and no
+   header panel is open; after that it is the usual white bar.
+   pages/HomePage.tsx sets data-fz-over on <html> while it is shown, and the
+   scene darkens its own top edge so the lettering reads. */
+:global(html[data-fz-over]) .header:not(.headerRaised) {
+  background-color: transparent;
+  border-bottom-color: transparent;
+  color: #ffffff;
+}
+
+:global(html[data-fz-over]) .header:not(.headerRaised) .iconBtn {
+  color: #ffffff;
+}
+
+:global(html[data-fz-over]) .header:not(.headerRaised) .iconBtn:hover,
+:global(html[data-fz-over]) .header:not(.headerRaised) .langBtn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:global(html[data-fz-over]) .header:not(.headerRaised) .badgeDark {
+  background: #ffffff !important;
+  color: #0a0a0a;
+}
+
+/* The white logo, shown in place of the dark one while the bar is clear. */
+.header .logoOver,
+:global(html[data-fz-over]) .header:not(.headerRaised) .logo:not(.logoOver) {
+  display: none;
+}
+
+:global(html[data-fz-over]) .header:not(.headerRaised) .logoOver {
+  display: block;
 }
 
 .headerBar {
@@ -145,16 +184,116 @@
 }
 
 .navLink {
+  position: relative;
   min-height: 44px;
   display: flex;
   align-items: center;
   border-bottom: 2px solid transparent;
-  transition: border-color 0.2s ease;
 }
 
-.navLink:hover,
-.navLinkOn {
-  border-bottom-color: #c90000;
+/* The red line under a link grows from its start on hover, and stays under the current page. */
+.navLink::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: #c90000;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:global(html[dir="rtl"]) .navLink::after {
+  transform-origin: 100% 50%;
+}
+
+.navLink:hover::after,
+.navLinkOn::after {
+  transform: scaleX(1);
+}
+
+/* ── The bar's entrance, once, as the site opens ─────────────── */
+
+.logoLink,
+.nav > *,
+.tools > * {
+  animation: fzHeadIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.logoLink {
+  animation-name: fzLogoIn;
+  animation-duration: 0.8s;
+}
+
+.nav > :nth-child(1) { animation-delay: 0.08s; }
+.nav > :nth-child(2) { animation-delay: 0.13s; }
+.nav > :nth-child(3) { animation-delay: 0.18s; }
+.nav > :nth-child(4) { animation-delay: 0.23s; }
+.nav > :nth-child(5) { animation-delay: 0.28s; }
+.nav > :nth-child(6) { animation-delay: 0.33s; }
+.tools > :nth-child(1) { animation-delay: 0.3s; }
+.tools > :nth-child(2) { animation-delay: 0.36s; }
+.tools > :nth-child(3) { animation-delay: 0.42s; }
+.tools > :nth-child(4) { animation-delay: 0.48s; }
+
+@keyframes fzHeadIn {
+  from {
+    opacity: 0;
+    translate: 0 -18px;
+  }
+}
+
+@keyframes fzLogoIn {
+  from {
+    opacity: 0;
+    scale: 0.5;
+    rotate: -10deg;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.08;
+    rotate: 2deg;
+  }
+}
+
+/* The logo gives a small jump under the mouse; icon buttons swell. */
+@media (hover: hover) {
+  .logoLink:hover .logo {
+    animation: fzLogoJump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .iconBtn,
+  .langBtn {
+    transition:
+      background 0.2s ease,
+      scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .iconBtn:hover,
+  .langBtn:hover {
+    scale: 1.12;
+  }
+}
+
+@keyframes fzLogoJump {
+  40% {
+    scale: 1.08;
+    rotate: -3deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logoLink,
+  .nav > *,
+  .tools > *,
+  .megaGroup,
+  .megaBrand,
+  .megaAll,
+  .mega {
+    animation: none;
+  }
 }
 
 /* "Sections" and "Brands" open a panel instead of going to a page. */
@@ -184,10 +323,37 @@
   position: absolute;
   inset-inline: 0;
   top: 100%;
+  /* Many sections and brands: the panel scrolls inside the screen instead of running past it. */
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: #ffffff;
   border-top: 1px solid #e7e5e4;
   box-shadow: 0 30px 40px -28px rgba(10, 10, 10, 0.4);
-  animation: fzDrop 0.18s ease both;
+  animation: fzDrop 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: 50% 0;
+}
+
+/* The panel's groups and brands drop in one after another. */
+.megaGroup,
+.megaBrand,
+.megaAll {
+  animation: fzMegaIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 26ms + 40ms) backwards;
+}
+
+.megaBrand {
+  animation-delay: calc(var(--i, 0) * 9ms + 40ms);
+}
+
+.megaAll {
+  animation-delay: 0.3s;
+}
+
+@keyframes fzMegaIn {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
 }
 
 .megaInner {
@@ -200,7 +366,7 @@
 
 .megaCols {
   width: 100%;
-  columns: 4;
+  columns: 5 190px;
   column-gap: clamp(20px, 3cqw, 48px);
 }
 
@@ -286,7 +452,7 @@
 @keyframes fzDrop {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-10px) scaleY(0.92);
   }
 }
 
@@ -488,9 +654,35 @@
 /* ── Footer ──────────────────────────────────────────────── */
 
 .footer {
+  position: relative;
   background: #0a0a0a;
   color: #d6d3d1;
   border-top: 1px solid #262626;
+}
+
+.footBeam {
+  position: absolute;
+  top: -1px;
+  inset-inline: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #c90000, #ff2a2a 50%, #c90000);
+}
+
+/* Footer links slide a little toward their reading direction under the mouse. */
+@media (hover: hover) {
+  .footCol a,
+  a.footLine,
+  .footSocial {
+    transition:
+      translate 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      color 0.2s ease;
+  }
+
+  .footCol a:hover,
+  a.footLine:hover,
+  .footSocial:hover {
+    translate: calc(var(--fz-dir) * 6px) 0;
+  }
 }
 
 .footGrid {
@@ -775,7 +967,7 @@ a.footLine {
 
 .cartTotal {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-size: 15px;
@@ -993,6 +1185,20 @@ a.footLine {
   border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    transform: translateY(-3px) scale(1.05);
+  }
+}
+
+.chip:active {
+  transform: scale(0.94);
 }
 
 .chipNum {
@@ -1225,6 +1431,22 @@ a.footLine {
   gap: 14px;
   padding-top: 16px;
   border-top: 1px solid #e7e5e4;
+  /* Rows well below the screen are skipped by the browser until they come near
+     (the list opens with some twenty of them); each keeps its last drawn height.
+     The room around the cards lets a lifted card's shadow show (a skipped-able
+     row clips what reaches outside it). */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 560px;
+  padding-inline: 14px;
+  padding-bottom: 22px;
+  margin-inline: -14px;
+  margin-bottom: -22px;
+}
+
+@media (max-width: 640px) {
+  .brandSection {
+    contain-intrinsic-block-size: auto 1080px;
+  }
 }
 
 .brandHead {
@@ -1243,6 +1465,27 @@ a.footLine {
   font-size: clamp(20px, 2cqw, 26px);
   line-height: 1.4;
   font-weight: 800;
+}
+
+/* A red mark before each section's name, which shoots up as the row comes into view. */
+.brandHead .h2::before {
+  content: "";
+  align-self: center;
+  flex: none;
+  width: 6px;
+  height: 0.95em;
+  border-radius: 3px;
+  background: #c90000;
+}
+
+:global(html.fz-anim) .brandHead[data-in] .h2::before {
+  animation: fzMarkUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s backwards;
+}
+
+@keyframes fzMarkUp {
+  from {
+    scale: 1 0;
+  }
 }
 
 .h2Count {
@@ -1267,15 +1510,41 @@ a.footLine {
   white-space: nowrap;
 }
 
+.pillBtn {
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pillBtn svg {
+  transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .pillBtn:hover {
   border-color: #0a0a0a;
 }
 
+@media (hover: hover) {
+  .site .pillBtn:hover {
+    background: #0a0a0a;
+    color: #ffffff;
+    transform: scale(1.05);
+  }
+
+  .pillBtn:hover svg {
+    translate: calc(var(--fz-dir) * 4px) 0;
+  }
+}
+
+/* Five cards across on a laptop; a wider screen fits more rather than bigger ones. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(150px, 18%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(150px, min(18%, 232px)), 1fr));
   gap: clamp(12px, 1.5cqw, 20px);
 }
+
 
 .empty {
   padding: 48px 16px;
@@ -1375,6 +1644,87 @@ a.footLine {
 
 /* ── Product page ────────────────────────────────────────── */
 
+.detailGallery .detailMedia {
+  flex: none;
+  width: 100%;
+  max-width: none;
+}
+
+/* Arrows on the picture when a product has several. */
+.picArrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  translate: 0 -50%;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 4px rgba(10, 10, 10, 0.16);
+}
+
+.picPrev {
+  inset-inline-start: 10px;
+}
+
+.picNext {
+  inset-inline-end: 10px;
+}
+
+.picCount {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.72);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+
+.thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #f5f5f4;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.site .thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.thumbOn {
+  border-color: #c90000;
+}
+
+@media (hover: hover) {
+  .thumb:hover {
+    border-color: #a8a29e;
+  }
+
+  .thumbOn:hover {
+    border-color: #c90000;
+  }
+}
+
 .detailStack {
   display: flex;
   flex-direction: column;
@@ -1388,11 +1738,21 @@ a.footLine {
   gap: clamp(20px, 3.4cqw, 56px);
 }
 
+/* The picture and, when there are several, the thumbnails under it. */
+.detailGallery {
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: clamp(560px, 40cqw, 860px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .detailMedia {
   position: relative;
   flex: 1 1 320px;
   min-width: 0;
-  max-width: 560px;
+  max-width: clamp(560px, 40cqw, 860px);
   aspect-ratio: 1 / 1;
   border-radius: 20px;
   background: #f5f5f4;
@@ -1406,6 +1766,19 @@ a.footLine {
   max-width: none;
   object-fit: contain;
   mix-blend-mode: multiply;
+}
+
+/* Each picture shown arrives from a little close and turned (re-keyed on every change). */
+.detailImgIn {
+  animation: fzPicIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes fzPicIn {
+  from {
+    opacity: 0;
+    scale: 1.18;
+    rotate: -4deg;
+  }
 }
 
 .detailBadge {
@@ -1564,6 +1937,31 @@ a.footLine {
   display: block;
 }
 
+:global(html.fz-anim) .specItem[data-in] .specDot {
+  animation: fzDotPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 55ms + 0.2s) backwards;
+}
+
+@keyframes fzDotPop {
+  from {
+    scale: 0;
+  }
+  60% {
+    scale: 2.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailImgIn,
+  .addBtn::after,
+  .specDot {
+    animation: none !important;
+  }
+
+  .addBtn::after {
+    display: none;
+  }
+}
+
 .related {
   display: flex;
   flex-direction: column;
@@ -1709,7 +2107,41 @@ a.footLine {
 }
 
 .addBtn {
-  transition: background 0.2s ease, transform 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  transition:
+    background 0.2s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* A glint runs across the add button every few seconds, to draw the eye to it. */
+.addBtn:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.45) 50%, rgba(255, 255, 255, 0));
+  transform: translateX(-130%) skewX(-18deg);
+  animation: fzBtnGlint 3.6s cubic-bezier(0.5, 0, 0.3, 1) 1.2s infinite;
+  pointer-events: none;
+}
+
+@keyframes fzBtnGlint {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  28%,
+  100% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+@media (hover: hover) {
+  .addBtn:not(:disabled):hover {
+    transform: scale(1.04);
+  }
 }
 
 .addBtn:not(:disabled):hover {
@@ -2595,9 +3027,9 @@ a.contactCard:hover {
 }
 
 .hitName {
-  font-size: 15px;
-  line-height: 1.4;
-  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -2866,6 +3298,1292 @@ a.contactCard:hover {
   .toast,
   .floater,
   .badgeBump {
+    animation: none;
+  }
+}
+
+/* ── Motion for the panels and contact cards ─────────────── */
+
+/* Search results and cart lines arrive one after another. */
+.hitList > li,
+.cartItem,
+.line {
+  animation: fzListIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.hitList > li:nth-child(2),
+.cartItem:nth-child(2),
+.line:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.hitList > li:nth-child(3),
+.cartItem:nth-child(3),
+.line:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.hitList > li:nth-child(4),
+.cartItem:nth-child(4),
+.line:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.hitList > li:nth-child(5),
+.cartItem:nth-child(5),
+.line:nth-child(5) {
+  animation-delay: 0.16s;
+}
+
+.hitList > li:nth-child(n + 6),
+.cartItem:nth-child(n + 6),
+.line:nth-child(n + 6) {
+  animation-delay: 0.2s;
+}
+
+@keyframes fzListIn {
+  from {
+    opacity: 0;
+    translate: calc(var(--fz-dir) * 28px) 0;
+  }
+}
+
+.hit .hitThumb img {
+  transition: scale 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hitOn .hitThumb img {
+  scale: 1.12;
+}
+
+/* Contact cards lift under the mouse; their icon gives a turn. */
+.contactCard {
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
+}
+
+.contactIcon {
+  transition: rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) {
+  a.contactCard:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 40px -26px rgba(10, 10, 10, 0.45);
+    border-color: #c90000;
+  }
+
+  a.contactCard:hover .contactIcon {
+    rotate: -12deg;
+    scale: 1.12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hitList > li,
+  .cartItem {
+    animation: none;
+  }
+
+  a.contactCard:hover {
+    transform: none;
+  }
+}
+
+/* The phone menu's lines slide in one after another as it opens. */
+.menuList > :not(.menuSub) {
+  animation: fzListIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.menuList > :nth-child(1) { animation-delay: 0.08s; }
+.menuList > :nth-child(2) { animation-delay: 0.12s; }
+.menuList > :nth-child(3) { animation-delay: 0.16s; }
+.menuList > :nth-child(4) { animation-delay: 0.2s; }
+.menuList > :nth-child(5) { animation-delay: 0.24s; }
+.menuList > :nth-child(6) { animation-delay: 0.28s; }
+.menuList > :nth-child(7) { animation-delay: 0.32s; }
+.menuList > :nth-child(n + 8) { animation-delay: 0.36s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menuList > * {
+    animation: none;
+  }
+}
+
+/* ── Search and filters on the product list ──────────────── */
+
+.site .listSearch {
+  flex: 1 1 340px;
+  max-width: 600px;
+  height: 52px;
+}
+
+/* "Did you mean…", wrong keyboard layout, partial results. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  background: #fef2f2;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.site .noticeBtn {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c90000;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.searchFix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: #44403c;
+}
+
+.hitMark {
+  background: transparent;
+  color: #c90000;
+  font-weight: 800;
+}
+
+/* Filters beside the results from 1000 px; a sheet from the bottom below that. */
+.listLayout {
+  display: grid;
+  gap: 16px;
+}
+
+.filterSide {
+  display: none;
+}
+
+.listMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-margin-top: 88px;
+}
+
+/* Phones: filters button and sort on one line, the chips in use below. From 1000 px: chips, then sort. */
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 8px;
+}
+
+.listBar .activeRow {
+  order: 3;
+  flex: 1 1 100%;
+}
+
+.site .sortPill {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+@container (max-width: 640px) {
+  .sortPill .selectLabel {
+    display: none;
+  }
+}
+
+@container (min-width: 1000px) {
+  .listBar {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    min-height: 44px;
+  }
+
+  .listBar .activeRow {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-top: 4px;
+  }
+}
+
+.filterBtn {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 14px 16px;
+  border: 1px solid #0a0a0a;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@container (min-width: 1000px) {
+  .listLayout {
+    grid-template-columns: 272px minmax(0, 1fr);
+    gap: clamp(24px, 2.4cqw, 44px);
+    align-items: start;
+  }
+
+  .filterSide {
+    position: sticky;
+    top: 88px;
+    max-height: calc(100dvh - 104px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #d6d3d1 transparent;
+    display: flex;
+    flex-direction: column;
+    padding-inline-end: 6px;
+  }
+
+  .filterBtn,
+  .phoneOnly {
+    display: none;
+  }
+}
+
+.filterSideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #0a0a0a;
+}
+
+.filterSideTitle {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+  font-weight: 800;
+}
+
+.fPanel {
+  display: flex;
+  flex-direction: column;
+}
+
+.fGroup {
+  border-bottom: 1px solid #e7e5e4;
+}
+
+.fHead {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0a0a0a;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: start;
+  cursor: pointer;
+}
+
+.fHead > span:first-child {
+  flex: 1;
+}
+
+.fBadge {
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 6px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #c90000;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.fChevron {
+  color: #78716c;
+  transition: rotate 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fChevronOpen {
+  rotate: 180deg;
+}
+
+.fBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.fBody[hidden] {
+  display: none;
+}
+
+.fList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fScroll {
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.fOpt {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #292524;
+  transition: background 0.15s ease;
+}
+
+@media (hover: hover) {
+  .fOpt:hover {
+    background: #f5f5f4;
+  }
+}
+
+.site a.fOptOn {
+  color: #0a0a0a;
+  font-weight: 700;
+}
+
+.fOptOff {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.fLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fNum {
+  flex: none;
+  font-size: 12px;
+  color: #78716c;
+  font-variant-numeric: tabular-nums;
+}
+
+.fBox,
+.fRadio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #a8a29e;
+  background: #ffffff;
+  color: #ffffff;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    border-width 0.15s ease;
+}
+
+.fBox {
+  border-radius: 5px;
+}
+
+.fRadio {
+  border-radius: 999px;
+}
+
+.fOptOn .fBox {
+  border-color: #c90000;
+  background: #c90000;
+}
+
+.fOptOn .fRadio {
+  border: 5.5px solid #c90000;
+}
+
+.fMore {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #c90000;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fMore:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fFind {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #78716c;
+}
+
+.fFind:focus-within {
+  border-color: #0a0a0a;
+}
+
+.fFind input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0a0a0a;
+  font-size: 14px;
+}
+
+.fFind input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.fNone,
+.fHint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #78716c;
+}
+
+.fPrice {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.fPriceBox {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #57534e;
+}
+
+.fPriceBox input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  box-sizing: border-box;
+  padding-inline: 10px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fPriceBox input:focus {
+  border-color: #0a0a0a;
+  outline: 0;
+}
+
+.fPriceOn .fPriceBox input {
+  border-color: #c90000;
+}
+
+.fGo {
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The filters in effect, each removable. */
+.activeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.site .activeChip {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.site .activeChip:hover {
+  background: #c90000;
+}
+
+.activeChip:active {
+  transform: scale(0.94);
+}
+
+.site .activeClear {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 6px;
+  color: #c90000;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.site .activeClear:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.emptyChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 760px;
+}
+
+/* Phones: the filters in a sheet from the bottom, with the result count on its button. */
+.sheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet {
+  position: relative;
+  height: min(92dvh, 900px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  background: #ffffff;
+  color: #0a0a0a;
+  box-shadow: 0 -12px 40px rgba(10, 10, 10, 0.25);
+  animation: fzSheetUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fzSheetUp {
+  from {
+    translate: 0 40%;
+    opacity: 0;
+  }
+}
+
+.sheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 12px;
+}
+
+.sheetFoot {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e7e5e4;
+  background: #ffffff;
+}
+
+.sheetShow {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .fChevron {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ── Cart lines (cart panel and order summary) ───────────── */
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 14px;
+  border-bottom: 1px solid #f0efed;
+}
+
+.line:last-child {
+  border-bottom: 0;
+}
+
+.lineThumb {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  background: #f5f5f4;
+}
+
+.lineThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+/* How many of this product, on the picture's corner. */
+.lineBadge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 6px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.lineInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lineName {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 700;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.lineName:hover {
+  color: #c90000;
+}
+
+.lineMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: #78716c;
+}
+
+.lineRow {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.linePrice {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* A changed total and quantity land with a small bump. */
+.lineAmount,
+.qtyNum {
+  display: inline-block;
+  animation: fzLineBump 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes fzLineBump {
+  from {
+    scale: 0.82;
+    opacity: 0.4;
+  }
+}
+
+.qtyBtn:disabled {
+  color: #d6d3d1;
+  cursor: default;
+}
+
+.qtyBtn:not(:disabled):hover {
+  background: #f5f5f4;
+}
+
+.linesCompact .lineThumb {
+  width: 64px;
+  height: 64px;
+}
+
+/* ── Cart panel ──────────────────────────────────────────── */
+
+.cartTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cartHeadCount {
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 8px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #c90000;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.cartScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px 8px;
+}
+
+.site a.cartMoreLink {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #57534e;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.site a.cartMoreLink:hover {
+  color: #c90000;
+}
+
+.cartTotalLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cartTotalSub {
+  font-size: 12px;
+  font-weight: 500;
+  color: #78716c;
+}
+
+.cartScroll .trustRow {
+  margin-top: 8px;
+}
+
+.cartScroll .cartClear {
+  display: block;
+  margin: 8px auto 0;
+}
+
+.cartGo {
+  gap: 8px;
+}
+
+.cartGo svg {
+  transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cartGo:hover svg {
+  translate: calc(var(--fz-dir, 1) * 4px) 0;
+}
+
+/* Three short reasons to go on: how it arrives, how it is paid, who confirms it. */
+.trustRow {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.trustRow li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: #f5f5f4;
+  color: #44403c;
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  text-align: center;
+}
+
+.trustRow svg {
+  color: #c90000;
+}
+
+.cartClearSure {
+  color: #c90000;
+  font-weight: 700;
+}
+
+.cartEmptyMark {
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #f5f5f4;
+  color: #a8a29e;
+  animation: fzPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.cartStart {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 6px 8px;
+}
+
+/* ── Order page ──────────────────────────────────────────── */
+
+/* Cart → your details → send on WhatsApp. */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  counter-reset: none;
+}
+
+.step {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a8a29e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The line between two steps, red once the step before it is done. */
+.step:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: #e7e5e4;
+}
+
+.stepDone:not(:last-child)::after {
+  background: #c90000;
+}
+
+.stepNum {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #e7e5e4;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stepDone {
+  color: #0a0a0a;
+}
+
+.stepDone .stepNum {
+  border-color: #c90000;
+  background: #c90000;
+  color: #ffffff;
+}
+
+.stepNow {
+  color: #0a0a0a;
+}
+
+.stepNow .stepNum {
+  border-color: #0a0a0a;
+  background: #0a0a0a;
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(10, 10, 10, 0.08);
+}
+
+@container (max-width: 520px) {
+  .step:not(.stepNow) .stepName {
+    display: none;
+  }
+
+  .step:not(.stepNow) {
+    flex: 0 1 auto;
+  }
+
+  .step:not(:last-child)::after {
+    min-width: 18px;
+  }
+}
+
+/* Delivery or pickup: a card each, with a line on what it means and a round tick. */
+.choiceTall {
+  min-height: 72px;
+  padding: 12px 14px;
+  align-items: center;
+}
+
+.choiceIcon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #f5f5f4;
+  color: #44403c;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.choiceOn .choiceIcon {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+.choiceText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choiceHint {
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: #78716c;
+}
+
+.choiceDot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid #d6d3d1;
+  border-radius: 999px;
+  transition: border-width 0.2s ease, border-color 0.2s ease;
+}
+
+.choiceOn .choiceDot {
+  border: 6px solid #c90000;
+}
+
+.choiceOn {
+  background: #fafaf9;
+}
+
+/* A field and the tick that shows once it is right. */
+.fieldWrap {
+  position: relative;
+  display: block;
+}
+
+.fieldOk {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 12px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #ffffff;
+  pointer-events: none;
+  animation: fzPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* The select's own arrow sits where the tick would. */
+.fieldWrap:has(select) .fieldOk {
+  inset-inline-end: 40px;
+}
+
+.fieldWrap:has(textarea) .fieldOk {
+  display: none;
+}
+
+.fieldHint {
+  font-size: 13px;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.site .fieldWrap .input:not(textarea) {
+  padding-inline-end: 44px;
+}
+
+/* The summary: a title on wide screens; on narrow ones a bar that folds the products away. */
+.sumToggle {
+  display: none;
+}
+
+.sumBody {
+  display: block;
+}
+
+.sumFree {
+  color: #15803d;
+  font-weight: 700;
+}
+
+@container (max-width: 879px) {
+  .sumTitle {
+    display: none;
+  }
+
+  .sumToggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #0a0a0a;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .sumToggleText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+
+  .sumToggleTotal {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 17px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .sumBody {
+    display: none;
+  }
+
+  .sumBodyOpen {
+    display: block;
+    animation: fzListIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .summary .sumRows {
+    display: none;
+  }
+
+  .summary:has(.sumBodyOpen) .sumRows {
+    display: flex;
+  }
+
+  .summary {
+    gap: 10px;
+  }
+}
+
+/* What happens after the button, in three short steps. */
+.nextBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f5f5f4;
+}
+
+.nextTitle {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.nextList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: next;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nextList li {
+  counter-increment: next;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #44403c;
+}
+
+.nextList li::before {
+  content: counter(next);
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #c90000;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Phones: the total and the send button stay within reach while the form scrolls. */
+.coBar {
+  position: fixed;
+  z-index: 35;
+  inset-inline: 0;
+  bottom: 0;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #ffffff;
+  border-top: 1px solid #e7e5e4;
+  box-shadow: 0 -10px 24px -18px rgba(10, 10, 10, 0.4);
+  animation: fzToast 0.25s ease both;
+}
+
+@container (max-width: 879px) {
+  .coBar {
+    display: flex;
+  }
+}
+
+.coBarTotal {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.coBarLabel {
+  font-size: 12px;
+  color: #78716c;
+}
+
+.coBarBtn {
+  flex: 0 1 220px;
+  min-height: 50px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lineAmount,
+  .qtyNum,
+  .cartEmptyMark,
+  .fieldOk,
+  .sumBodyOpen,
+  .coBar {
     animation: none;
   }
 }

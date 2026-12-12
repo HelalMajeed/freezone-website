@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useLocale, useTranslations } from "@/i18n/hooks";
 import { persistPreferredLocale } from "@/lib/preferred-locale";
@@ -7,6 +7,7 @@ import { filtersQuery, labelOf, useCatalog } from "./catalog";
 import { CartIcon, ChevronDownIcon, HeartIcon, MenuIcon, SearchIcon } from "./icons";
 import { useSitePrefs } from "./prefs";
 import { useSiteUi } from "./ui";
+import { onPageScroll } from "./offscreen";
 import styles from "./site.module.css";
 
 type MenuKey = "sections" | "brands";
@@ -17,7 +18,7 @@ const NAV: readonly ({ key: string; path: string; hash?: string } | { key: strin
   { key: "navSections", menu: "sections" },
   { key: "navBrands", menu: "brands" },
   { key: "navOffers", path: "", hash: "#offers" },
-  { key: "navProjects", path: "", hash: "#solutions" },
+  { key: "navProjects", path: "/projects" },
 ];
 
 /** The other language's address for the page being viewed. */
@@ -36,6 +37,12 @@ export function SiteHeader() {
   const locale = useLocale();
   const location = useLocation();
   const { data: catalog } = useCatalog();
+  /** How many products each brand has, counted once (the brands panel lists over two hundred). */
+  const brandCounts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of catalog?.products ?? []) n.set(p.brand, (n.get(p.brand) ?? 0) + 1);
+    return n;
+  }, [catalog]);
   const count = useSiteCart((s) => cartCount(s.items));
   const openCart = useSiteCart((s) => s.setOpen);
   const favCount = useSitePrefs((s) => s.favorites.length);
@@ -89,15 +96,11 @@ export function SiteHeader() {
   }, [menu, now]);
 
   /** A hairline under the bar becomes a soft shadow once the page has moved. */
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  useEffect(() => onPageScroll((y) => setScrolled(y > 8)), []);
 
   const list = `/${locale}/products`;
   const onProducts = location.pathname.startsWith(list) || location.pathname.startsWith(`/${locale}/product/`);
+  const onProjects = location.pathname.startsWith(`/${locale}/projects`);
 
   return (
     <header
@@ -120,6 +123,8 @@ export function SiteHeader() {
         </button>
         <RouterLink to={`/${locale}`} className={styles.logoLink} aria-label={t("home")}>
           <img src="/site/logo.svg" alt="FreeZone" width={379} height={107} className={styles.logo} />
+          {/* Shown instead while the header lies clear over the home page's opening scene (site.module.css). */}
+          <img src="/site/logo-white.svg" alt="" width={379} height={107} loading="lazy" className={`${styles.logo} ${styles.logoOver}`} />
         </RouterLink>
         <nav className={styles.nav} aria-label={t("mainNav")}>
           {NAV.map((n) =>
@@ -147,8 +152,8 @@ export function SiteHeader() {
               <RouterLink
                 key={n.key}
                 to={{ pathname: `/${locale}${n.path}`, hash: n.hash }}
-                className={`${styles.navLink} ${n.path === "/products" && onProducts ? styles.navLinkOn : ""}`}
-                aria-current={n.path === "/products" && onProducts ? "page" : undefined}
+                className={`${styles.navLink} ${(n.path === "/products" && onProducts) || (n.path === "/projects" && onProjects) ? styles.navLinkOn : ""}`}
+                aria-current={(n.path === "/products" && onProducts) || (n.path === "/projects" && onProjects) ? "page" : undefined}
                 onPointerEnter={(e) => {
                   if (e.pointerType === "mouse" && menu) later(null, 140);
                 }}
@@ -195,6 +200,7 @@ export function SiteHeader() {
           <button
             type="button"
             className={styles.iconBtn}
+            data-cart-target=""
             aria-label={count > 0 ? t("cartCount", { count }) : t("cart")}
             aria-haspopup="dialog"
             onClick={() => openCart(true)}
@@ -216,10 +222,10 @@ export function SiteHeader() {
             {menu === "sections" ? (
               <>
                 <div className={styles.megaCols}>
-                  {catalog.cats.map((c) => {
+                  {catalog.cats.map((c, k) => {
                     const subs = catalog.subs.filter((s) => s.cat === c.id);
                     return (
-                      <div key={c.id} className={styles.megaGroup}>
+                      <div key={c.id} className={styles.megaGroup} style={{ "--i": k } as CSSProperties}>
                         <RouterLink to={`${list}${filtersQuery({ cat: c.id })}`} className={styles.megaTitle}>
                           {labelOf(c, locale)}
                         </RouterLink>
@@ -244,11 +250,16 @@ export function SiteHeader() {
               </>
             ) : (
               <div className={styles.megaBrands}>
-                {catalog.brands.map((b) => (
-                  <RouterLink key={b || "other"} to={`${list}${filtersQuery({ brand: b })}`} className={styles.megaBrand}>
+                {catalog.brands.map((b, k) => (
+                  <RouterLink
+                    key={b || "other"}
+                    to={`${list}${filtersQuery({ brand: b })}`}
+                    className={styles.megaBrand}
+                    style={{ "--i": Math.min(k, 40) } as CSSProperties}
+                  >
                     <span>{b || t("otherBrands")}</span>
                     <span className={styles.chipNum} dir="ltr">
-                      {catalog.products.filter((p) => p.brand === b).length}
+                      {brandCounts.get(b) ?? 0}
                     </span>
                   </RouterLink>
                 ))}

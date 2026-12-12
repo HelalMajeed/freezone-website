@@ -287,3 +287,350 @@ Owner asked to "solve the hosting problem". Found with the new read-only
   an unencrypted dump must never be uploaded as an artifact.
 - **Open, owner's call:** pay Fly and keep the backend, move API + database to
   another host, or retire the backend (the storefront does not use it).
+
+## A-25 · Home page rebuilt as a scroll-led showcase (2026-12-10, branch `feat/showcase-home`)
+Owner linked a motion-design showcase site and asked for the FreeZone website to be
+"like this, but in the FreeZone visual identity".
+- **Read as:** the home page takes that kind of structure and motion — a full-screen
+  opening, large type that animates in, a short "who we are", numbered lists, a few
+  featured items, big crossing lines, a closing call — and the rest of the store
+  (list, product, cart, order, contact) keeps its pages and gains the same eased
+  scrolling. Identity is FreeZone's: white / black / red `#C90000`, the logo's Z,
+  Inter + Tajawal. Nothing of the reference's code, wording or pictures is used.
+- **The reference could not be viewed.** The workspace network and the browser
+  extension's site permissions both refuse that address, so the work is based on
+  the page's text and its author's own description (motion library + smooth
+  scrolling, focus on motion design). Layout details are therefore FreeZone's own;
+  a closer match needs screenshots from the owner.
+- **Content is real:** sections, brands, counts and the four "latest" products come
+  from the static catalogue; no invented figures, clients or awards. Where the
+  reference lists deliveries and recognitions, this page lists brands and states
+  that FreeZone is the Aswar dealer for Salah al-Din — **the owner's statement,
+  to be confirmed by him before merge**, as are the new headline and slogans.
+- **Motion:** framer-motion (already installed) and Lenis (new dependency, ~6 kB gzipped,
+  loaded only with a mouse or trackpad). "Reduce motion" turns all of it off.
+- **Kept:** the header/footer anchors `#categories`, `#brands`, `#offers`,
+  `#solutions`; SEO head tags, the prerendered shells and the sitemap (no new route).
+  `src/components/home-v2/` stays in the repo, not rendered.
+- **Fixed on the way:** the header was meant to stay on screen but did not —
+  `#root { overflow-x: hidden }` made it a scroller, which cancels
+  `position: sticky`. Now `overflow-x: clip` (`src/theme/mobile-layout.css`); this
+  also applies to `/admin`, where it only affects sideways clipping. Links to a
+  section of the home page from another page could stop short while the page was
+  still loading; they now land on the section.
+- **Rollback:** point `src/pages/HomePage.tsx` back at `home-v2/HomeV2`, or revert
+  the merge commit — no database or API change is involved.
+
+## A-26 · Home page reworked as a film: full-screen scenes, pictures instead of text (2026-12-10, same branch)
+Owner's verdict on the first pass (A-25): "very ugly" — he wants the animation of
+the current home's banners "or even more", "like a video", a big background like
+the reference, "everything visual" instead of text.
+- **Read as:** keep the scroll-led idea, drop the reading. The hero is the six
+  existing brand films (the motion he likes) on one wide screen in a dark hall that
+  fills the first screen; the rest is full-screen scenes the scroll plays — the Z
+  gate, the sections as posters moving sideways, a moving wall of product photos,
+  brands as logos, the Aswar stage, the projects photo, the closing. Words are down
+  to names, numbers and buttons (the intro paragraph, the quote, the text lists and
+  the slogans block are gone). His own earlier choices are kept: brands as logos,
+  not text; little content on screen.
+- **The films are shown whole, not cropped to fill the screen.** They are 3:1
+  compositions with products out to both edges; filling a 16:10 screen would cut
+  the outer products off. Instead the film runs the full width and its own set,
+  blurred, fills the screen above and below it (and is mirrored under it). On a
+  phone the film is shown larger than the page and the view travels across it.
+- **No new pictures or video could be generated** (both image/video tools connected
+  to this workspace have no credits), so every picture is one the site already
+  had: the films' layers, the four section photos, the projects photo, the
+  catalogue photos and the logo files. Real video backgrounds remain possible later.
+- **Logos:** catalogue brands that have a usable logo file in the repo show it; the
+  others (CMX, Acer, Microsoft, GIGABYTE, Atlantic, Wanglu, Longse) are set in type
+  until a file is added. Grandstream, Epson and PlayStation stay as "ask us" logos, as on
+  the previous home.
+- **An opening curtain** (about a second, once per visit, never with "reduce
+  motion" or on a link to a section) covers the moment the home page's code is
+  arriving. It delays the first picture by that second — accepted for the effect.
+- **The logo's Z was redrawn smooth** for use at screen size (`ZMark.tsx`); the
+  header and footer logo files are unchanged.
+- Still for the owner to confirm before merge: the Aswar dealer line, and the
+  two phrases on the tapes ("Electronics & solutions" — his own wording from the
+  ads — and "Everything tech in one place").
+
+## A-27 · Home page, third pass: the page as camera footage, dark throughout, and "Play the film" (2026-12-10, same branch)
+Owner's verdict on A-26: still not enough — "make everything visual and everything
+animated and moving … like a video and cinematic view, I want something impressive."
+- **Read as:** more of the screen given to moving pictures, a darker, more
+  film-like page, and the page able to play by itself. The reference site still
+  could not be opened from here, so this is again built from his words.
+- **One idea to hold it together:** FreeZone sells cameras, so the page is shown as
+  a camera's footage — a viewfinder with a red recording light and a running clock
+  over the opening scene and the projects photo. Its lettering ("REC", "CAM 01") is
+  decoration in Latin letters in both languages, like a real viewfinder.
+- **The films are now cropped** (A-26 kept them whole): each fills about 80% of the
+  screen's height, which makes it wider than the page, and the camera moves over it
+  once and rests where that film's lettering is. With "reduce motion" each film is
+  whole and still, as before.
+- **The home page is dark from top to bottom** except the brands band (logo files
+  are made for a white ground). The sections reel became a dark gallery with lit
+  posters; the second tape is white instead of black.
+- **The header is dark on the home page only** (clear over the opening scene, dark
+  glass after), with the white logo that was already in `public/site`. Other pages
+  keep the white header. This touches the shared header (`SiteHeader.tsx`,
+  `site.module.css`): one extra logo image and one block of rules keyed on a flag
+  the home page sets.
+- **"Play the film"** scrolls the page by itself (about a third of a screen a
+  second) and stops the moment the visitor does anything. It never starts on its
+  own. Two new strings in both languages: play / stop.
+- **Moving backgrounds are drawn, not filmed:** red smoke behind the closing scene
+  is a small WebGL drawing; the AI video tools on the account still have no
+  credits, so no new footage was generated.
+- **Fixed on the way:** the films were being rebuilt — and all their movement
+  restarted — on every redraw of the opening scene (at each cut the outgoing film
+  went blank; moving the mouse onto the chapter bar restarted the current film).
+  This was already so in A-26.
+- Still for the owner to confirm before merge: the Aswar dealer line and the two
+  tape phrases (unchanged from A-26).
+
+## A-28 · Home page, fourth pass: every block a card that plays, like the live site's section cards (2026-12-10, same branch)
+Owner's verdict on A-27: "not like that — I want something more interactive and
+more like a video; go check the current one (freezone-iq.com) and how the cards
+are moving like a video."
+- **What he pointed at:** the six "shop by section" cards of the live home, each
+  a looping product scene (generated, `home-v2/generated/sectionScenes.ts`). The
+  live site could not be opened from the workspace; its code is `main`, which was
+  built and run locally to watch those cards.
+- **Read as:** "like a video" means things that play by themselves in loops, not
+  things the scroll moves; "interactive" means cards that answer the pointer.
+  A-26/A-27 had replaced exactly those cards with still posters on a pinned,
+  scroll-driven reel.
+- **So:** the pinned reel and its Z gate are removed. The six section cards are
+  back, larger, with their scenes; and a second block in the same look, "Now
+  showing", gives every section of the catalogue a card that plays its own
+  products (photo, brand, name, price), using the owner's picks from the live
+  home's product rows where there were some.
+- **Interaction:** the card under the mouse leans and has the floor (the others
+  step back); a reel waits while the pointer is on it, and can be stepped by its
+  marks, arrows or a swipe; a click opens the section or the product.
+- **The page is light again** (white, the live cards' grey ground) with the dark
+  scenes — hero, product wall, Aswar, projects, closing — as contrast. The header
+  is the usual white bar, clear only over the opening scene (A-27 had made it
+  dark on the whole home page).
+- **Nothing is pinned any more:** the Aswar scene plays by itself each time it
+  comes on screen instead of following the scroll.
+- Kept from A-27: the large hero films with their camera moves and viewfinder,
+  "Play the film", the cuts, the smoke behind the closing scene, and the fix that
+  stops the films being rebuilt on every redraw.
+- The "Power & solar" card opens the whole product list, as on the live site (the
+  catalogue has no such products yet). Prices shown in the reels are the
+  catalogue's selling prices.
+- Still for the owner to confirm before merge: the Aswar dealer line and the two
+  tape phrases (unchanged).
+
+## A-29 · Home page: the new card blocks animated throughout (2026-12-10, same branch)
+Owner, on A-28: "for the new sections you have added animate everything and make it
+moving like a video."
+- **Read as:** the "Shop by section" and "Now showing" blocks (and the brands block
+  beside them) should never sit still, and should open like a video rather than
+  simply be there.
+- **Opening:** each block plays once when it first comes on screen — red then
+  black panels wipe off its cards one after another (the cut of the hero films),
+  the cards settling into place.
+- **Always moving:** a highlight walks from card to card (lift, red outline, a
+  glint of light) like a playhead; behind each heading the block's title drifts by
+  in big outlined letters; the brand count counts up.
+- **Product reels:** every product change is a cut (black and red bars), the new
+  product arrives one of four ways in turn, and the price rolls to the new price.
+- **Interaction kept first:** with the mouse on the cards the walking highlight
+  steps aside, and a reel waits while it is pointed at. A section jumped past by a
+  link opens when the visitor scrolls back to it.
+- With "reduce motion" none of this plays: cards simply in place.
+
+## A-30 · Home page: the opening banner as a security-camera recorder (2026-12-11, same branch)
+Owner, on the banner: "it's not well animated, it's bad — make it full animations,
+moving, effects; I want to see something more creative."
+- **Read as:** the large single film with a camera pan (A-27/A-28) was still one
+  picture sliding; he wants the banner itself to be a piece of motion, not a frame
+  around the films.
+- **The idea, from what the showroom sells:** the banner is the screen of a
+  security-camera recorder. It opens on the multi-camera view — the six brand films
+  playing at once, each screen switching on like a monitor — then a red target
+  picks one and the camera zooms into it to full screen. From there it either
+  switches channel through static or zooms back out to the wall and picks the next.
+  Labels on the screens (CH01, REC/LIVE, brand name) are in Latin letters in both
+  languages, like a real recorder's overlay.
+- **Interaction:** every screen on the wall is a button into that film; the marks,
+  arrows, swipe and arrow keys change camera; a new grid button ("All cameras" /
+  "كل الكاميرات") goes back to the wall; the full-screen film still opens what it
+  shows. The pointer on the wall or the controls holds it.
+- **Weight:** all six films are on the first screen at once, which is what the
+  page already loaded within its first seconds (about 1.5 MB of pictures in all);
+  behind the full-screen camera the wall's films are paused.
+- **"Reduce motion":** the wall alone, still, each screen a link to what it shows.
+- The previous home's six cut effects between banners are no longer used here
+  (the zoom and the channel switch take their place); they stay in the generated
+  files for `home-v2`.
+
+## A-31 · Home page: back to one film at a time, with far more motion and effects; no recording look (2026-12-11, same branch)
+Owner, on A-30: "I don't like the grid in the top banner — make it like before, but
+each one animated more and more, faster, moving better, much more animations and
+effects; use your best video skills; don't put recording stuff or red dot; enhance
+the design."
+- **Undone:** the camera wall, the zoom and the channel switch (A-30); the banner is
+  again one film at a time with the six generated cuts.
+- **Faster:** a film every 3.8 s (was 4.6 s); the camera's move over each film takes
+  3.3 s.
+- **On every cut:** a zoom punch with a slight roll, a white flash, light streaks
+  rushing across (every third one red), a burst of sparks from the middle, and the
+  film's name flying through, glowing in the film's own colour.
+- **While a film plays:** the camera moves over it and settles; a lens flare and
+  then a glint cross the picture; coloured light leaks in at the corners; the
+  film's 3D layers turn with the mouse, so nearer things move more than the set.
+- **Each film has its colour** (cyan for Sunell, pink for ROG, blue for Aswar and
+  Epson …), used for its light.
+- **No recording look anywhere:** the viewfinder (REC, red dot, clock, camera
+  number) is gone from the banner and from the projects photo, and the red dot
+  beside "Now showing" is gone too.
+- The flying name is the brand name in Latin letters in both languages, as on the
+  films themselves.
+
+## A-32 · Our work and graduation projects: on the home page and on a new projects page (2026-12-11, same branch)
+Owner: "add our works like OORR AI and PayWell and Radiant etc at the end, make an
+incredible design for that, and also add them in the projects section; also add there
+that graduation projects are ready for university students; prepare that page
+perfectly."
+- **Which works:** the ones the owner's own public pages show — OORR AI (oorr.ai),
+  PayWell (radiant-iraq.com/hackathon), Radiant (radiant-iraq.com), the OORR API
+  (radiant-iraq.com/docs/oorr), Quantum Minds (radiant-iraq.com/quantum-minds) and
+  FreeZone itself (its public repository) — plus "business systems" (cashier / point of
+  sale, invoices, dashboards), which has no public page and links to WhatsApp.
+  Projects still in development and not public (the games, Khadamaty, QADAM, ChatQ…)
+  are left out until the owner names them. Every line about a work is taken from
+  those pages or from what the owner has said about it; nothing is claimed beyond
+  that (e.g. OORR's textbook citations are not claimed, because its API docs say
+  retrieval is off).
+- **Pictures:** re-hosted from the owner's repositories (`radiant`, `oorr-ai`) as WebP
+  in `public/works/`: the Radiant and Quantum Minds marks, PayWell's dollar, the OORR
+  API docs screenshot. The PayWell page's screenshots carry another company's name
+  and are not used. OORR has no logo file, so its name is set in type.
+- **"At the end":** a new home scene after the projects photo and before the finale —
+  a turning deck of screens, each playing a little film of its work, over a living
+  network; then a red band for graduation projects.
+- **"The projects section … that page":** a new page, `/ar/projects/` and
+  `/en/projects/`, which the header, phone menu and footer item now open (it used to
+  scroll to the home page's projects photo; that photo stays, with a button to the
+  page). Three chapters: systems for sites (the earlier projects content, with the
+  catalogue's sections), the software we built, and graduation projects. Prerendered,
+  in the sitemap, both languages.
+- **Graduation projects:** eight fields (AI, web systems, mobile, cybersecurity, IoT,
+  networks and surveillance, data, games), what the student gets, four steps, and a
+  form that writes the request out for WhatsApp (fields, university and department,
+  idea). No prices or turnaround times are stated: "we agree the scope, timeline and
+  price before we start". The offer is worded as building the project *with* the
+  student and explaining every part until they can present and defend it.
+- The header item's label is now "Projects / المشاريع" (was "Project solutions"),
+  since the page covers more than site systems.
+
+## A-33 · Catalogue: every product of Global Iraq and Al Nabaa, +20 % then +5 %, no repeats (2026-12-11)
+Owner: "go to globaliraq.iq and store.alnabaa.com/ar, get all products with all images, no
+repeated items, add 20 % on the prices, ignore discounts."
+- **Source:** both stores' public Shopify product lists (`/products.json`, English and
+  `/ar/` Arabic titles and descriptions) and every picture, fetched on 2026-12-11:
+  Global Iraq 1,277 products, Al Nabaa 2,394.
+- **Price:** the regular price — when a store shows a discount, the price before it (the
+  higher of price and compare-at) — × 1.20, rounded **up** to the next 500 IQD. Products
+  with no price (0) or a "contact us for the price" placeholder are left out (31).
+  A product whose variants have different prices becomes one entry per price; variants
+  at the same price (colours) stay one entry.
+- **No repeats, in this order:** (1) products FreeZone already sells — matched on the
+  existing product's model code as a whole word of the title, with the same brand — are
+  left out and FreeZone's own entry stays (258); (2) the same product twice in one store
+  (same title once colours are set aside) and the same product in both stores (same brand
+  and the same model code used by at most two products in each store, with no difference
+  in capacity, size, lens, wattage… or in Pro / Plus / Max / Ti / DDR4-DDR5 / box-tray)
+  are kept once — **the cheaper copy** (owner's choice) (156). Different configurations
+  of a model (RAM, SSD, lens, speed) are different products and all stay.
+- **Result:** 3,450 new products, FZ-587 … FZ-4036 (ids now reach four digits; the edge
+  function, prerender and picture script accept them).
+- **Owner, same day (later):** "remove the label of unavailable products and add 5 % on
+  the products you added, on the new website." So the imported products carry no
+  out-of-stock label (the stores showed 125 unavailable), and their prices are the
+  +20 % prices × 1.05, rounded up again to 500 IQD — about +26 % on the stores' regular
+  prices. The import now lives on the new website's branch (feat/showcase-home, with the
+  projects page), not on a separate branch from main. FreeZone's own 4 out-of-stock
+  products (FZ-109, FZ-434, FZ-437, FZ-458) keep their label.
+- **Sections:** the stores' product types are mapped onto FreeZone's sections; 12 new
+  sections (PC components, storage & servers, peripherals, monitors & displays, printers
+  & office, power, accessories & cables, radios & communication, tools & test equipment,
+  education & STEM, gadgets & cameras, software) and new types inside the existing ones.
+- **Names and specs:** English and Arabic names come from each store's own titles, cut
+  before the spec list when a title runs past 80 characters; the specification lines
+  come from the product descriptions in both languages (up to 14 lines). Brands are
+  spelled one way each (FreeZone's spelling where it already has the brand).
+- **Pictures:** all of them, as on the existing products — 640 px squares on white, plus
+  a 320 px copy of the first; a picture repeated within a product is kept once (20,602
+  pictures, ~390 MB). Products now carry `pics` and the product page shows a gallery.
+- **Storefront changes the size needed:** the product list is grouped by section (then
+  by type inside a section) instead of by brand, shows the 15 biggest brands with a
+  "more brands" button, and the sections menu scrolls; spec lines load 100 products at
+  a time instead of one file for all.
+
+
+## A-34 · Catalogue: VLAN Store, Karada Store and Ardunic, no repeats (2026-12-12)
+
+- **Owner:** "add all these items and add 150% on the current prices" (ardunic.com);
+  karadastore.iq "this store too and add 15% and ignore all phone devices and tablets
+  and ipads"; vlan.store "and 5% on their products"; "if there is repeated items that
+  currently found in our store ignore them".
+- **Prices:** each store's regular price (an offer price is ignored, as in A-33) ×
+  2.5 for Ardunic ("+150 %", read like A-33's "+20 %"), × 1.15 for Karada, × 1.05 for
+  VLAN, rounded up to 500 IQD.
+- **Left out:** every product Karada lists under Mobile Phones or Tablet Devices (137),
+  and from all three stores any other phone, tablet or iPad by name (their accessories
+  stay); products FreeZone already sells — the same model code with the same brand, or
+  the same name once brand, colours and generic words are set aside (196); and products
+  in two of the new stores, or twice in one, kept once — the cheaper copy (304).
+- **Ardunic:** its own server only lists 20 products per section to a visitor; the rest
+  load from its API, which this import did not use. So its products are the ones its
+  public pages show (99 kept of 102). The rest can be added later the same way.
+- **Result:** 2,980 new products, FZ-4037 … FZ-7016 (VLAN 1,477, Karada 1,404,
+  Ardunic 99), 6,800 pictures (640 px squares on white, plus 320 px of the first), no
+  out-of-stock labels (as A-33).
+- **Sections:** a new section, Gaming & Consoles (consoles, video games, gaming
+  accessories); new types: development boards, sensors, modules & displays, electronic
+  components, motors & robotics, prototyping & soldering (Education & STEM), satellite &
+  streaming (Accessories), alarm systems (Smart Home). Everything else maps onto the
+  existing types by the store's category and the product's name.
+- **Names and specs:** Karada has Arabic and English names and descriptions. VLAN's names
+  are English model names: the Arabic name puts what the product is in front (e.g.
+  "كاميرا مراقبة …"); spec lines come from its Arabic spec table and description, the
+  English lines from its brand, model and the table's English values. Ardunic's names are
+  Arabic: the English name comes from the product's address; Arabic spec lines from its
+  description. Lines about the other store's warranty, address or contacts are left out.
+
+## A-35 · Storefront search and filters (2026-12-12)
+
+- **Owner:** "make perfect and user friendly searching and filtering system … that helps
+  if users make mistakes by spelling or wrong names wrong details etc and accurate at the
+  same time … make simple filtering system make it helpful and include all filtering
+  systems".
+- **Search** (`src/site/search.ts`): every word must match; misspellings, Arabic/English
+  and Iraqi spellings, units written any way, model codes without dashes, the wrong
+  keyboard layout and partial matches are handled as described in `src/site/README.md`
+  › Search. Numbers are never corrected. The page says when the search was read
+  differently from how it was typed.
+- **Filters:** section, type, several brands at once, price (quick ranges or from–to,
+  "250" and "250k" both read as 250,000 IQD), available only, and spec filters read
+  from product names (`src/site/specs.ts`), shown only where at least a quarter of the
+  products on screen carry a value. Counts are faceted (each option counts as if it
+  were chosen with the other filters). Address-bar parameters: `brand=A,B`, `min`,
+  `max`, and one per spec filter (`res=4mp,8mp`); the old `price=` ranges still work.
+  Desktop: filters beside the results from 1000 px; phones: a sheet.
+- **Catalogue tidy-up the filters needed:** brand spellings merged — LENYES → Lenyes,
+  MIKUSO → Mikuso, PORODO → Porodo, WD Blue / WD Purple → WD, Sony Playstation →
+  PlayStation (its logo on the home page now opens its products), xbox → Xbox,
+  TP-Link Tapo → TP-Link, FARBER / Farber Power → Farber, google / Google Fitbit →
+  Google, Steam → Valve, Falcon / POWER FALCON → Power Falcon (350 brands, was 361).
+  The two "WD Purple (تقليد)" drives are imitations, so they are listed under other
+  brands (their names still say so). Eight imported products were filed under the
+  wrong type and are moved: three UGREEN chargers (were microphones) and a UGREEN GaN
+  charger (was power banks) → chargers; two LENYES lavalier microphones → microphones;
+  a WiWU mouse → mice; a Logitech MK220 set → keyboard and mouse sets.

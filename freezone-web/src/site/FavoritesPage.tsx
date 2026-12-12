@@ -8,6 +8,7 @@ import { useSitePrefs } from "./prefs";
 import { GhostCard, ProductCard } from "./ProductCard";
 import { toast } from "./ui";
 import styles from "./site.module.css";
+import { reveal, Words } from "./reveal";
 
 /** The products this visitor marked with the heart, kept in this browser. */
 export default function FavoritesPage() {
@@ -27,7 +28,7 @@ export default function FavoritesPage() {
     <section className={styles.page}>
       <Seo title={t("favorites")} noindex />
       <div className={`${styles.wrap} ${styles.pageStack}`}>
-        <nav className={styles.crumbs} aria-label={t("breadcrumb")}>
+        <nav className={styles.crumbs} aria-label={t("breadcrumb")} {...reveal(0, "side")}>
           <RouterLink to={`/${locale}`}>{t("home")}</RouterLink>
           <span aria-hidden="true">/</span>
           <span className={styles.crumbNow} aria-current="page">
@@ -37,7 +38,9 @@ export default function FavoritesPage() {
 
         <div className={styles.listHead}>
           <div className={styles.listTitleBox}>
-            <h1 className={styles.h1}>{t("favorites")}</h1>
+            <h1 className={styles.h1}>
+              <Words text={t("favorites")} />
+            </h1>
             {products.length > 0 ? <span className={styles.count}>{t("itemsCount", { count: products.length })}</span> : null}
           </div>
           {products.length > 0 ? (
@@ -71,7 +74,7 @@ export default function FavoritesPage() {
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className={styles.empty}>
+          <div className={styles.empty} {...reveal(0, "pop")}>
             <span className={styles.emptyIcon}>
               <HeartIcon size={28} />
             </span>
@@ -83,8 +86,8 @@ export default function FavoritesPage() {
           </div>
         ) : (
           <div className={styles.grid}>
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} catalog={catalog} />
+            {products.map((p, i) => (
+              <ProductCard key={p.id} product={p} catalog={catalog} index={i} />
             ))}
           </div>
         )}

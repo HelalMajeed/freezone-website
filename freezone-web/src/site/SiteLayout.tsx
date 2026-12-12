@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import "@fontsource/tajawal/400.css";
 import "@fontsource/tajawal/500.css";
@@ -13,13 +13,17 @@ import { INSTAGRAM_URL } from "./contact";
 import { CartPanel } from "./CartPanel";
 import { FloatingActions } from "./FloatingActions";
 import { LAYER_ID } from "./layer";
+import { useReveal } from "./reveal";
 import { SearchPanel } from "./SearchPanel";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { SiteMenu } from "./SiteMenu";
+import { scrollToTarget } from "./smooth";
+import { SmoothScroll } from "./SmoothScroll";
 import { Toasts } from "./Toasts";
 import { useSiteUi } from "./ui";
 import styles from "./site.module.css";
+import "./motion.css";
 
 /** Organization + WebSite structured data (the same block the build-time prerender writes). */
 function SiteJsonLd({ locale }: { locale: "ar" | "en" }) {
@@ -65,6 +69,9 @@ export function SiteLayout() {
   const isKnownLocale = loc === "ar" || loc === "en";
   const locale = loc === "ar" ? "ar" : "en";
   const bottomBar = useSiteUi((s) => s.bottomBar);
+  /* Everything marked data-reveal in the header, the pages and the footer plays its entrance as it comes into view (motion.css). */
+  const frameRef = useRef<HTMLDivElement>(null);
+  useReveal(frameRef);
   const clearToasts = useSiteUi((s) => s.clearToasts);
 
   /** A message about the last page ("added to cart") does not follow the visitor to the next one. */
@@ -92,9 +99,18 @@ export function SiteLayout() {
     let tries = 0;
     let timer = window.setTimeout(function seek() {
       const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ block: "start" });
-      else if (++tries < 30) timer = window.setTimeout(seek, 100);
-    }, 260);
+      if (!el) {
+        if (++tries < 30) timer = window.setTimeout(seek, 100);
+        return;
+      }
+      scrollToTarget(el);
+      /* Parts of the page above the section may still be arriving (the catalogue);
+         if the page changed length meanwhile, go to the section's new place once. */
+      const length = document.documentElement.scrollHeight;
+      timer = window.setTimeout(() => {
+        if (document.documentElement.scrollHeight !== length) scrollToTarget(el);
+      }, 1300);
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash, location.key]);
 
@@ -109,14 +125,18 @@ export function SiteLayout() {
   return (
     <div className={styles.site} style={{ "--fz-bottom-bar": `${bottomBar}px` } as React.CSSProperties}>
       <SiteJsonLd locale={locale} />
+      <SmoothScroll />
       {/* The page itself is a size container (.frame). The panels that sit over the
           page are kept outside it: a size container can become the box that
           `position: fixed` measures from, which would pin them to the page, not the screen. */}
-      <div className={styles.frame}>
+      <div ref={frameRef} className={styles.frame}>
         <SiteHeader />
         <main className={styles.main}>
           <Suspense fallback={<div className={styles.pageFallback} aria-hidden="true" />}>
-            <Outlet />
+            {/* Each new page rises in, with two bars crossing it (motion.css › .fz-route). */}
+            <div key={location.pathname} className="fz-route" data-page={location.pathname === `/${locale}` ? "home" : undefined}>
+              <Outlet />
+            </div>
           </Suspense>
         </main>
         <SiteFooter />
