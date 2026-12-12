@@ -634,3 +634,28 @@ repeated items, add 20 % on the prices, ignore discounts."
   wrong type and are moved: three UGREEN chargers (were microphones) and a UGREEN GaN
   charger (was power banks) → chargers; two LENYES lavalier microphones → microphones;
   a WiWU mouse → mice; a Logitech MK220 set → keyboard and mouse sets.
+
+## A-36 · Product pages: no redirect loop on reload; address is Tikrit (2026-12-12)
+
+- **Owner:** "when i reload the website it crashes" (Safari: "too many redirects") "and for
+  the adress only make it Tikrit not anything else".
+- **Cause:** Netlify keeps static files under lower-case paths and answers a mixed-case
+  address with a 301 to its lower-case form (Netlify support: "Netlify automatically
+  normalises URLs to lowercase and there's no way to disable it … only for static
+  files"). Product pages use upper-case ids (`/ar/product/FZ-604/`), and the product
+  edge function 301'd a lower-case id back to upper case, so a product page opened by
+  address (a reload, a shared link, Google) bounced between `FZ-604/` and `fz-604/`.
+  Moving between pages inside the site never asked the server, so it looked fine.
+- **Fix:** letter case never causes a redirect any more. The edge function serves an
+  upper-case id from the lower-case file with a rewrite (200, address bar unchanged)
+  and lets a lower-case id through to its file; only other digits (`FZ-0604`) still
+  redirect, to the canonical `FZ-604/`, which is then served directly. The prerender
+  writes each product shell to its lower-case folder (`dist/ar/product/fz-604/`);
+  canonical, hreflang and sitemap addresses keep `FZ-604/`.
+  `scripts/edge-product.test.mjs` replays every spelling hop by hop with Netlify's
+  lower-casing (it fails with "too many redirects" against the old function).
+- **Browsers that already looped** may remember those redirects; if a product page
+  still bounces on one phone after the release, clearing that browser's website data
+  for freezone-iq.com once ends it.
+- **Address:** the store address is "Tikrit" / "تكريت" only (`Site.address` — footer,
+  contact page and the pickup note on the order page — and the old `Footer.address`).
