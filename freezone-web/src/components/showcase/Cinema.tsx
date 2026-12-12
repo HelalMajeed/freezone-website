@@ -72,12 +72,63 @@ function slideTheLight(html: string): string {
   );
 }
 
-const panOf = (film: number) => ({ "--from": FILM_PAN[film]?.[0] ?? 0, "--to": FILM_PAN[film]?.[1] ?? 0 }) as React.CSSProperties;
+/**
+ * Where each film's lettering is, as fractions of the film's width: its middle
+ * and how wide it is (measured from generated/heroScenes.ts). On a phone the
+ * film is far wider than the screen, so the camera ends each film by pulling
+ * back until this lettering fits, centred — like the end card of an advert.
+ */
+const FILM_TEXT: readonly (readonly [number, number])[] = [
+  [0.5, 0.337],
+  [0.845, 0.245],
+  [0.15, 0.256],
+  [0.182, 0.239],
+  [0.14, 0.209],
+  [0.144, 0.206],
+];
+
+/** Width of the screen and height of the film, for the phone's closing pull-back. */
+type Frame = { w: number; bh: number };
+
+const panOf = (film: number, frame: Frame | null) => {
+  const vars: Record<string, string | number> = { "--from": FILM_PAN[film]?.[0] ?? 0, "--to": FILM_PAN[film]?.[1] ?? 0 };
+  const text = FILM_TEXT[film];
+  if (frame && text) {
+    const box = frame.bh * 3;
+    const fit = Math.min(1, (frame.w - 56) / (text[1] * box));
+    vars["--endS"] = fit.toFixed(3);
+    vars["--endX"] = `${(-(text[0] - 0.5) * box * fit).toFixed(1)}px`;
+  }
+  return vars as React.CSSProperties;
+};
 
 /** A sideways drag longer than this (px) changes the film instead of opening it. */
 const SWIPE_PX = 44;
 /** Each film stays this long before the next one cuts in. */
 const FILM_MS = 3800;
+/**
+ * On a phone the film fills the screen and the camera travels much further
+ * across it, so each film plays longer (and the caption under it can be read).
+ */
+const FILM_MS_PHONE = 5600;
+/** An upright phone or tablet (the same switch as the stylesheet's "upright video" rules). */
+const PHONE = "(max-width: 880px) and (max-aspect-ratio: 4/5)";
+
+/** What the caption's button says for each film (in the order of HERO_NAMES): its products, or a question. */
+const FILM_ASK: readonly ("heroShop" | "heroQuote" | "heroAsk")[] = ["heroShop", "heroQuote", "heroShop", "heroShop", "heroAsk", "heroShop"];
+
+/** True on an upright phone or tablet. */
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE);
+    const on = () => setPhone(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return phone;
+}
 
 /**
  * Each film's own colour of light (in the order of HERO_NAMES): the lens flare,
@@ -85,6 +136,15 @@ const FILM_MS = 3800;
  * edges are tinted with it.
  */
 const TINTS: readonly string[] = ["#38d6ff", "#dfe7ef", "#ff3df0", "#3f8bff", "#4aa8ff", "#5fd4ff"];
+
+/** Glitch slices of a cut on a phone: where down the film (%), how thick (px), and how far they jump. */
+const SLICES: readonly (readonly [number, number, number])[] = [
+  [14, 10, 9],
+  [31, 3, -14],
+  [46, 16, 6],
+  [63, 4, -10],
+  [78, 8, 12],
+];
 
 /** The light streaks of a cut: where across the film each one runs (%), and how thick it is. */
 const STREAKS: readonly (readonly [number, number])[] = [
@@ -121,7 +181,10 @@ type FilmState = {
  * viewer and dims.
  *
  * On a narrow screen the film is shown larger than the page is wide and the
- * view travels slowly from side to side across it.
+ * view travels slowly from side to side across it. On a phone it fills the
+ * screen like an upright video: the film nearly as tall as the screen, the
+ * camera drifting, a caption with the brand, its line and a button over the
+ * bottom of the picture, and a bar per film along the bottom like a story.
  *
  * Step through with the arrows, the chapter marks, the keyboard arrows or a
  * swipe; a click or tap opens what the film shows. `play` is false while the
@@ -140,8 +203,28 @@ export function Cinema({
   const tShow = useTranslations("Showcase");
   const t = useTranslations("HomeV2");
   const calm = useReducedMotion();
+  const phone = usePhone();
+  const filmMs = phone ? FILM_MS_PHONE : FILM_MS;
   const ref = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const onScreen = useInView(ref, { amount: 0.25 });
+  /** Measured so the phone's last shot of each film can frame its lettering exactly. */
+  const [frame, setFrame] = useState<Frame | null>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    const scene = ref.current;
+    if (!stage || !scene) return;
+    const measure = () =>
+      setFrame((f) => {
+        const next = { w: scene.clientWidth, bh: stage.offsetHeight };
+        return f && f.w === next.w && f.bh === next.bh ? f : next;
+      });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+    ro.observe(scene);
+    return () => ro.disconnect();
+  }, []);
   const [state, setState] = useState<FilmState>({ slide: 0, prev: -1, cut: 0 });
   const [mounted, setMounted] = useState<ReadonlySet<number>>(() => new Set([0, 1]));
   /** Bumped when the visitor picks a film, so the timer starts counting again. */
@@ -195,9 +278,21 @@ export function Cinema({
     const id = window.setInterval(() => {
       if (document.hidden) return;
       setState((s) => ({ slide: (s.slide + 1) % COUNT, prev: s.slide, cut: (s.cut % CUTS) + 1 }));
-    }, FILM_MS);
+    }, filmMs);
     return () => window.clearInterval(id);
-  }, [timerKey, paused, calm]);
+  }, [timerKey, paused, calm, filmMs]);
+
+  /**
+   * Once a cut has played (the longest takes 1.2 s), the film that left is let go:
+   * on a phone the new film pulls back at its end and would show the old one
+   * around it, and everywhere it stops a hidden film from playing on.
+   */
+  useEffect(() => {
+    if (state.prev < 0) return;
+    const at = state.cut;
+    const id = window.setTimeout(() => setState((s) => (s.cut === at ? { ...s, prev: -1 } : s)), 1400);
+    return () => window.clearTimeout(id);
+  }, [state.cut, state.prev]);
 
   /**
    * Only three films are in the page at a time: the one leaving, the one on
@@ -246,7 +341,13 @@ export function Cinema({
     <m.section
       ref={ref}
       className={`${styles.cine} ${onScreen ? "" : styles.cineIdle}`}
-      style={calm ? undefined : { y: exitY }}
+      style={{ ...(calm ? {} : { y: exitY }), "--film": `${filmMs}ms` } as React.CSSProperties}
+      /* A swipe anywhere on the scene changes the film (on a phone the caption covers part of it). */
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        drag.current = null;
+      }}
       onPointerMove={(e) => {
         if (e.pointerType !== "mouse" || calm) return;
         const r = e.currentTarget.getBoundingClientRect();
@@ -281,15 +382,8 @@ export function Cinema({
         <span key={`leak-${cut}`} className={styles.cineLeak} style={{ "--tint": TINTS[slide] } as CSSProperties} aria-hidden="true" />
       ) : null}
 
-      <m.div className={styles.cineStage} style={calm ? undefined : { scale: stageScale, opacity: stageFade }}>
-        <div
-          className={styles.cineBand}
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={() => {
-            drag.current = null;
-          }}
-        >
+      <m.div ref={stageRef} className={styles.cineStage} style={calm ? undefined : { scale: stageScale, opacity: stageFade }}>
+        <div className={styles.cineBand}>
           <div className={styles.cinePan}>
             {FILM_HTML.map((_, k) => {
               const phase = !play
@@ -305,7 +399,7 @@ export function Cinema({
                 <div
                   key={k}
                   className={`${styles.filmPan} ${shown ? styles.filmPanOn : ""}`}
-                  style={{ ...panOf(k), zIndex: !play ? 1 : k === slide ? 4 : k === prev ? (cut === 6 ? 5 : 2) : 1 }}
+                  style={{ ...panOf(k, frame), zIndex: !play ? 1 : k === slide ? 4 : k === prev ? (cut === 6 ? 5 : 2) : 1 }}
                 >
                   <div
                     className={`${styles.film} fzh-bn ${phase}`}
@@ -317,7 +411,7 @@ export function Cinema({
               );
             })}
             {/* The bars and sheen of a cut travel with the film coming in, so their edges meet its edge. */}
-            <div key={cut} className={`${styles.filmPan} ${styles.fxPan} ${play ? styles.filmPanOn : ""}`} style={panOf(slide)} aria-hidden="true">
+            <div key={cut} className={`${styles.filmPan} ${styles.fxPan} ${play ? styles.filmPanOn : ""}`} style={panOf(slide, frame)} aria-hidden="true">
               <div className={`${styles.fx} fzh-fx ${cut ? `fzh-fx-t${cut}` : ""}`}>
                 <span className={`${styles.fxFill} fzh-fx-z`} style={{ background: "#C90000" }} />
               </div>
@@ -340,6 +434,19 @@ export function Cinema({
               aria-hidden="true"
             >
               <span className={styles.cutFlash} />
+              {/* Phones only (the stylesheet): light rays, a blink and glitch slices on every cut. */}
+              <span className={styles.cutRays} />
+              <span className={styles.cutBlink}>
+                <i />
+                <i />
+              </span>
+              {cut ? (
+                <span className={styles.cutGlitch}>
+                  {SLICES.map(([top, size, jump], k) => (
+                    <i key={k} style={{ "--k": k, "--jump": `${jump}%`, top: `${top}%`, height: size } as CSSProperties} />
+                  ))}
+                </span>
+              ) : null}
               <span className={styles.cutStreaks}>
                 {STREAKS.map(([top, size], k) => (
                   <i key={k} style={{ "--k": k, top: `${top}%`, height: size } as CSSProperties} />
@@ -377,12 +484,44 @@ export function Cinema({
                 alt=""
                 decoding="async"
                 className={`${k === slide && play ? styles.lit : ""} ${play && (k === slide || k === prev) ? styles.floorOn : ""}`}
-                style={panOf(k)}
+                style={panOf(k, frame)}
               />
             ) : null,
           )}
         </div>
       </m.div>
+
+      {/* Over the bottom of the picture on a phone: the brand, its line and a button, arriving with each film. */}
+      <span className={styles.cineShade} aria-hidden="true" />
+      {play ? (
+        <div key={`cap-${slide}`} className={styles.cineCaption} style={{ "--tint": TINTS[slide] } as CSSProperties}>
+          <span className={styles.capKicker} aria-hidden="true">
+            <span>{String(slide + 1).padStart(2, "0")}</span>
+            <i />
+            <span>{String(COUNT).padStart(2, "0")}</span>
+          </span>
+          <span className={styles.capTitle} dir="ltr" aria-hidden="true">
+            {[...(HERO_NAMES[slide] ?? "")].map((ch, i) => (
+              <span key={i} style={{ "--i": i } as CSSProperties}>
+                {ch === " " ? "\u00a0" : ch}
+              </span>
+            ))}
+          </span>
+          <span className={styles.capTag}>{t(`heroTag${slide + 1}`)}</span>
+          <Link
+            href={FILM_LINKS[slide] ?? "/products"}
+            className={styles.capCta}
+            onClick={(e) => {
+              if (!swiped.current) return;
+              e.preventDefault();
+              swiped.current = false;
+            }}
+          >
+            <span>{t(FILM_ASK[slide] ?? "heroShop")}</span>
+            <Chevron />
+          </Link>
+        </div>
+      ) : null}
 
       <button type="button" className={`${styles.cineArrow} ${styles.cinePrev}`} aria-label={t("heroPrev")} onClick={() => step(-1)} {...hold}>
         <Chevron />
@@ -414,12 +553,13 @@ export function Cinema({
               <span className={styles.chapterName}>{name}</span>
             </span>
             <span className={styles.chapterLine} aria-hidden="true">
-              {k === slide && play ? (
+              {k < slide && play ? <span className={styles.chapterDone} /> : null}
+            {k === slide && play ? (
                 /* Fills while this film's time runs; re-keyed so it starts again on every change. */
                 <span
-                  key={`${slide}-${timerKey}`}
+                  key={`${slide}-${timerKey}-${filmMs}`}
                   className={`${styles.chapterFill} ${paused ? styles.chapterHeld : ""}`}
-                  style={{ animationDuration: `${FILM_MS}ms` }}
+                  style={{ animationDuration: `${filmMs}ms` }}
                 />
               ) : null}
             </span>

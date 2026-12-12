@@ -2917,6 +2917,425 @@
   }
 }
 
+/* ── 1b · The cinema on a phone: an upright video ─────────────────────────── */
+
+/* Desktop keeps its own scene: the caption, the shade and the extra cut effects are phone-only. */
+.cineCaption,
+.cineShade,
+.cutRays,
+.cutBlink,
+.cutGlitch,
+.chapterDone {
+  display: none;
+}
+
+/* Upright phones and tablets only: a phone turned sideways keeps the band across its middle. */
+@media (max-width: 880px) and (max-aspect-ratio: 4/5) {
+  /* The film nearly as tall as the screen (it is drawn three times as wide, so the
+     camera travels across it); the header above it, the caption over its foot. */
+  .cine {
+    --bh: min(calc(var(--screen) * 0.72), 180cqw);
+  }
+
+  .cineStage {
+    top: calc(var(--screen) * 0.45 - var(--bh) / 2);
+    perspective: 900px;
+  }
+
+  /* The camera drifts, like a hand-held shot. */
+  .cineBand {
+    animation: fzcDrift3d 9s ease-in-out infinite alternate;
+  }
+
+  .cineIdle .cineBand {
+    animation-play-state: paused;
+  }
+
+  /* The film plays longer on a phone (Cinema.tsx › FILM_MS_PHONE): the camera
+     travels across the products at full size, then pulls back until the brand's
+     lettering fits, centred (--endX / --endS, worked out in Cinema.tsx). */
+  .filmPanOn {
+    animation-name: fzcPanPhone, fzPunch;
+    animation-duration: var(--film, 3800ms), var(--film, 3800ms);
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+
+  /* The floor's reflection would not follow the pull-back; the caption covers that part of the screen anyway. */
+  .cineFloor {
+    display: none;
+  }
+
+  .cineLeak {
+    animation-duration: var(--film, 3800ms);
+  }
+
+  /* Dark at the foot of the picture, so the caption reads over any film. */
+  .cineShade {
+    display: block;
+    position: absolute;
+    z-index: 6;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 52%;
+    background: linear-gradient(to top, rgba(5, 5, 6, 0.94) 0%, rgba(5, 5, 6, 0.72) 34%, rgba(5, 5, 6, 0) 100%);
+    pointer-events: none;
+  }
+
+  .cineCaption {
+    display: flex;
+    position: absolute;
+    z-index: 8;
+    inset-inline: var(--pad);
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    color: #ffffff;
+    pointer-events: none;
+  }
+
+  /* The bars along the bottom, like a story: done, playing, to come. */
+  .chapters {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .chapter {
+    gap: 0;
+    padding: 14px 0;
+  }
+
+  .chapterText {
+    display: none;
+  }
+
+  .chapterLine {
+    height: 3px;
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .chapterOn .chapterLine {
+    height: 4px;
+  }
+
+  .chapterDone {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+  }
+
+  .chapterFill {
+    background: #ffffff;
+    box-shadow: 0 0 10px color-mix(in srgb, #ffffff 70%, transparent);
+  }
+
+  .tapeGo {
+    width: 38px;
+    height: 38px;
+    margin-inline-end: 6px;
+  }
+
+  /* Light rays turning out of the middle of the picture as a film arrives. */
+  .cutRays {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 220vmax;
+    aspect-ratio: 1 / 1;
+    translate: -50% -50%;
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0) 0deg 9deg,
+      color-mix(in srgb, var(--tint) 30%, transparent) 11deg,
+      rgba(255, 255, 255, 0) 13deg 22deg
+    );
+    -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 18%, rgba(0, 0, 0, 0) 48%);
+    mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 18%, rgba(0, 0, 0, 0) 48%);
+    opacity: 0;
+    animation: fzcRays 2.6s cubic-bezier(0.3, 0, 0.3, 1) 0.35s both;
+  }
+
+  /* A blink of the shutter: the picture closes to a slit and opens on the new film. */
+  .cutBlink {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+
+  .cutBlink i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 52%;
+    background: #050506;
+    scale: 1 0;
+  }
+
+  .cutBlink i:first-child {
+    top: 0;
+    transform-origin: 50% 0;
+  }
+
+  .cutBlink i:last-child {
+    bottom: 0;
+    transform-origin: 50% 100%;
+  }
+
+  .cutFxCut .cutBlink i {
+    animation: fzcBlink 0.42s cubic-bezier(0.7, 0, 0.3, 1) both;
+  }
+
+  /* Glitch slices: bands of the film's colour jumping sideways for a moment. */
+  .cutGlitch {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+
+  .cutGlitch i {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), color-mix(in srgb, var(--tint) 80%, #ffffff) 30%, #ffffff 50%, #ff2a2a 70%, rgba(255, 255, 255, 0));
+    opacity: 0;
+    animation: fzcGlitch 0.5s steps(5, jump-none) calc(0.12s + var(--k, 0) * 0.04s) both;
+  }
+}
+
+.capKicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ff5a5a;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  animation: fzcCapUp 0.6s var(--ease) 0.15s backwards;
+}
+
+.capKicker i {
+  width: 30px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  animation: fzcCapLine 0.8s var(--ease) 0.3s backwards;
+}
+
+.capKicker span:last-child {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* The brand's name, letter by letter, out of a soft glow in the film's colour. */
+.capTitle {
+  display: block;
+  font-size: clamp(32px, 11cqw, 52px);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-shadow:
+    0 0 28px color-mix(in srgb, var(--tint) 55%, transparent),
+    0 6px 26px rgba(0, 0, 0, 0.55);
+}
+
+.capTitle span {
+  display: inline-block;
+  animation: fzcCapLetter 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.28s + var(--i, 0) * 0.04s) backwards;
+}
+
+.capTag {
+  max-width: 30ch;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.84);
+  animation: fzcCapUp 0.65s var(--ease) 0.6s backwards;
+}
+
+.capCta {
+  position: relative;
+  margin-top: 6px;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 0 20px;
+  border-radius: 999px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 800;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--tint) 60%, transparent);
+  animation: fzcCapUp 0.65s var(--ease) 0.78s backwards;
+  transition: scale 0.25s var(--ease);
+}
+
+.root a.capCta {
+  background: #ffffff;
+  color: #0a0a0a;
+}
+
+.capCta:active {
+  scale: 0.95;
+}
+
+.capCta svg {
+  width: 18px;
+  height: 18px;
+}
+
+:global(html[dir="rtl"]) .capCta svg {
+  transform: scaleX(-1);
+}
+
+/* A sheen crossing the button now and then. */
+.capCta::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(201, 0, 0, 0.22) 50%, rgba(255, 255, 255, 0));
+  translate: -120% 0;
+  animation: fzcCapShine 2.8s ease-in-out 1.6s infinite;
+}
+
+.root a.capCta:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@keyframes fzcPanPhone {
+  0% {
+    transform: translateX(calc(var(--pd) * var(--from, 0))) scale(1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.4, 1);
+  }
+  56% {
+    transform: translateX(calc(var(--pd) * var(--to, 0))) scale(1);
+    animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+  }
+  78%,
+  100% {
+    transform: translateX(var(--endX, 0px)) scale(var(--endS, 1));
+  }
+}
+
+@keyframes fzcDrift3d {
+  from {
+    rotate: y -2.6deg;
+    translate: 0 -1.2%;
+  }
+  to {
+    rotate: y 2.6deg;
+    translate: 0 1.2%;
+  }
+}
+
+@keyframes fzcRays {
+  0% {
+    opacity: 0;
+    rotate: 0deg;
+    scale: 0.6;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    rotate: 40deg;
+    scale: 1.15;
+  }
+}
+
+@keyframes fzcBlink {
+  0% {
+    scale: 1 0;
+  }
+  45% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 1 0;
+  }
+}
+
+@keyframes fzcGlitch {
+  0% {
+    opacity: 0.9;
+    translate: var(--jump) 0;
+  }
+  25% {
+    opacity: 0.5;
+    translate: calc(var(--jump) * -1.4) 0;
+  }
+  50% {
+    opacity: 0.85;
+    translate: calc(var(--jump) * 0.6) 0;
+  }
+  75% {
+    opacity: 0.35;
+    translate: calc(var(--jump) * -0.4) 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+
+@keyframes fzcCapUp {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@keyframes fzcCapLine {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes fzcCapLetter {
+  0% {
+    opacity: 0;
+    translate: 0 0.55em;
+    scale: 0.6 1.5;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.06 0.94;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes fzcCapShine {
+  0% {
+    translate: -120% 0;
+  }
+  40%,
+  100% {
+    translate: 320% 0;
+  }
+}
+
 /* ── "Reduce motion": everything simply in place ─────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -2954,6 +3373,13 @@
   .aswarStage::after,
   .cineBeam,
   .cineSweep,
+  .cineBand,
+  .capKicker,
+  .capKicker i,
+  .capTitle span,
+  .capTag,
+  .capCta,
+  .capCta::after,
   .tapeGo::before,
   .cardTour,
   .cardTour::after,

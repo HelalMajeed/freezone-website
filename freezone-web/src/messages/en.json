@@ -172,7 +172,16 @@
     "heroNext": "Next banner",
     "heroOpen": "Open: {{name}}",
     "brandView": "{{name}} products",
-    "brandAsk": "Ask about {{name}}"
+    "brandAsk": "Ask about {{name}}",
+    "heroTag1": "Intelligent security cameras",
+    "heroTag2": "Built for your business",
+    "heroTag3": "Raise your game. Play with style.",
+    "heroTag4": "Security cameras since 1986",
+    "heroTag5": "Bring your ideas to life",
+    "heroTag6": "Smart cameras for every home",
+    "heroShop": "Shop now",
+    "heroQuote": "Ask for a quote",
+    "heroAsk": "Ask about it"
   },
   "Site": {
     "menu": "Menu",
