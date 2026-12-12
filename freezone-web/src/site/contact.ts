@@ -1,6 +1,6 @@
 /**
  * Store contact details shown in the header, footer and cart. One place to edit.
- * The street address is a translated string (messages → Site.address).
+ * The address is a translated string (messages → Site.address).
  */
 
 /** WhatsApp number in international form, digits only (the store default already used across this repo). */

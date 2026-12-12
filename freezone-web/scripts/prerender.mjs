@@ -15,10 +15,14 @@
  * `dist/sitemap.xml` listing exactly those routes. (The order form and the favourites page are personal,
  * noindex pages: no shell, not in the sitemap.)
  *
- * Trailing slash: Netlify pretty-URLs 301 `/en/product/FZ-001` →
- * `/en/product/FZ-001/`, so the trailing-slash form is the one that serves 200.
- * Every canonical, hreflang, og:url, JSON-LD url and sitemap <loc> emitted here
- * uses it — keep in sync with src/components/seo/Seo.tsx.
+ * Trailing slash: every canonical, hreflang, og:url, JSON-LD url and sitemap
+ * <loc> emitted here uses the trailing-slash form (`/en/product/FZ-001/`) —
+ * keep in sync with src/components/seo/Seo.tsx.
+ *
+ * Letter case: Netlify keeps static files under lower-case paths, so each product
+ * shell is written to its lower-case folder (`dist/en/product/fz-001/`) while its
+ * address stays `/en/product/FZ-001/`; the product edge function serves that
+ * address from the lower-case file with no redirect (ASSUMPTIONS A-36).
  *
  * Failure policy: a deploy must NOT silently ship without product shells. An
  * empty or unreadable catalogue, a missing product picture, or a product edge
@@ -146,9 +150,9 @@ function renderRoute(template, locale, meta) {
   return html;
 }
 
-async function writeRoute(template, locale, routePath, meta) {
+async function writeRoute(template, locale, routePath, meta, filePath = routePath) {
   const html = renderRoute(template, locale, { ...meta, path: routePath, locale });
-  const outDir = path.join(DIST, ...routePath.split("/").filter(Boolean));
+  const outDir = path.join(DIST, ...filePath.split("/").filter(Boolean));
   await mkdir(outDir, { recursive: true });
   await writeFile(path.join(outDir, "index.html"), html, "utf8");
 }
@@ -365,7 +369,7 @@ async function main() {
             { name, path: routePath },
           ]),
         ],
-      });
+      }, routePath.toLowerCase());
     }
     console.log(`[prerender] wrote home, product list, contact, projects and ${catalog.products.length} product pages for "${locale}".`);
   }

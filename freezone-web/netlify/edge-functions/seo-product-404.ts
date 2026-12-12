@@ -5,9 +5,18 @@
 // API call: catalogue ids are FZ-001 … FZ-<LAST_PRODUCT> (three digits, four from
 // FZ-1000 on), each with its own
 // prerendered shell.
-//   - a catalogue id            → served normally (lower-case ids → 301 to the canonical form)
+//   - a catalogue id            → served with 200 in any letter case (see below)
 //   - a numeric id              → the previous catalogue's product; 301 to the product list
 //   - anything else             → the SPA shell with a real 404 status + noindex
+//
+// Letter case never causes a redirect here. Netlify keeps static files under
+// lower-case paths and 301s a mixed-case address to its lower-case form, which it
+// does on its own and cannot be turned off. The page addresses use upper-case ids
+// (/ar/product/FZ-604/), so this function serves them straight from the
+// lower-case file with a rewrite (200, the address bar keeps FZ-604). It used to
+// 301 lower-case ids back to upper case; with Netlify's own redirect that made
+// every product page bounce between the two spellings until the browser gave up
+// ("too many redirects" on a reload or an opened link). ASSUMPTIONS A-36.
 import type { Context } from "@netlify/edge-functions";
 
 /**
@@ -17,7 +26,7 @@ import type { Context } from "@netlify/edge-functions";
  */
 const LAST_PRODUCT = 7016;
 
-export default async function handler(req: Request, context: Context): Promise<Response | void> {
+export default async function handler(req: Request, context: Context): Promise<Response | URL | void> {
   const url = new URL(req.url);
   const m = url.pathname.match(/^\/(en|ar)\/product\/([^/]+)\/?$/);
   if (!m) return; // not a product detail route — pass through untouched
@@ -34,9 +43,17 @@ export default async function handler(req: Request, context: Context): Promise<R
   if (fz) {
     const n = Number(fz[1]);
     if (n >= 1 && n <= LAST_PRODUCT) {
-      const canonical = `FZ-${String(n).padStart(3, "0")}`;
-      if (id === canonical) return; // real product → serve its prerendered page
-      return Response.redirect(new URL(`/${locale}/product/${canonical}/`, url), 301);
+      const digits = String(n).padStart(3, "0");
+      /** Where the page's file lives on Netlify: the id in lower case. */
+      const file = `fz-${digits}`;
+      // The file's own address → Netlify serves it.
+      if (id === file) return;
+      // The same id in other letters (FZ-604, Fz-604) → that file, at this address,
+      // with no redirect (a redirect here is what looped; see the top of this file).
+      if (id.toLowerCase() === file) return new URL(`/${locale}/product/${file}/${url.search}`, url);
+      // Other digits for the same number (FZ-0604) → the canonical address, which
+      // the line above then serves without any further redirect.
+      return Response.redirect(new URL(`/${locale}/product/FZ-${digits}/`, url), 301);
     }
   }
 
@@ -47,6 +64,9 @@ export default async function handler(req: Request, context: Context): Promise<R
   // Unknown product: serve the SPA shell (renders the 404 page client-side)
   // but with a real 404 status + noindex so crawlers treat it correctly.
   const shell = await context.next();
+  // Netlify answered with its own redirect (e.g. upper case → lower case): pass it
+  // on, the next request comes back here in lower case and gets the 404 below.
+  if (shell.status >= 300 && shell.status < 400) return shell;
   const headers = new Headers(shell.headers);
   headers.set("x-robots-tag", "noindex");
   headers.set("cache-control", "no-store");

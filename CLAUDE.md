@@ -92,6 +92,9 @@ Browser ──► Netlify (freezone-iq.com)            Vite SPA: storefront + /a
   edge function (`seo-product-404.ts`) answers unknown product ids with a real 404 and
   redirects the previous catalogue's numeric ids to the product list (no API call — its
   `LAST_PRODUCT` constant must equal the catalogue size; the build fails if it drifts).
+  It must never redirect on letter case: Netlify 301s mixed-case static paths to lower
+  case, so it serves `/ar/product/FZ-604/` from the lower-case shell `fz-604/` with a
+  rewrite instead — a case redirect there loops (A-36, `scripts/edge-product.test.mjs`).
 
 ### API routing is filesystem-convention (Next.js App-Router ported onto Express)
 - Handlers live at `freezone-api/src/app/api/**/route.ts` and export Web-standard
